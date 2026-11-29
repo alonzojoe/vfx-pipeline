@@ -12,8 +12,8 @@ for a in "$@"; do case "$a" in --revoice) REVOICE=1;; --no-render) RENDER=0;; es
 # auto-revoice when the voice/model in script.json differs from the one that made the current file
 if [ -f "$VOICE_DIR/script.words.json" ] && ! node -e '
   const s=require(process.argv[1]).voice, w=require(process.argv[2]);
-  const sj=require(process.argv[1]); const txt=sj.lines.map(l=>l.text).join(" ").trim();
-  process.exit(s.id===w.voice && s.model===w.model && (w.text||"").trim()===txt ? 0 : 1)' "$HERE/script.json" "$VOICE_DIR/script.words.json"; then
+  process.exit(s.id===w.voice && s.model===w.model && (w.text||"").trim()===process.argv[3].trim() ? 0 : 1)' \
+  "$HERE/script.json" "$VOICE_DIR/script.words.json" "$(node "$HERE/build.mjs" --print-text)"; then
   echo "▸ Script or voice changed in script.json → regenerating voice"; REVOICE=1
 fi
 if [ "$REVOICE" = 1 ]; then rm -f "$VOICE_DIR/script.mp3" "$VOICE_DIR/script.words.json"; fi

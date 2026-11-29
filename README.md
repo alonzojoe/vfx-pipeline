@@ -12,7 +12,8 @@ Brand rules (fonts, colors, layout, sound, CTA) live in `BRAND.md`; every topic 
 
 ### The format — two comparisons per reel
 Any topic, general knowledge (Celsius vs Fahrenheit, kilometers vs miles, weather vs climate…). Per comparison:
-**"This is X." → "This is Y."** (cards pop in) → **"What's the difference?"** → **one line about each** → **a real example
+**"This is X." → "This is Y."** (cards pop in) → **"How are they different?"** (things you can see or touch) or
+**"What's the difference?"** (words, ideas, units, money terms) → **one line about each** → **a real example
 with numbers** (the facts pop on the cards as they're said). Then **one line in Joe's own voice** (a take or a memory
 trick, shown as a "Joe's tip" tile) and a **follow or like CTA** (never the same type twice in a row).
 
