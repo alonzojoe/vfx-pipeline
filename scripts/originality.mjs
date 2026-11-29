@@ -39,7 +39,9 @@ export function loadReels(root = ROOT) {
 const norm = (t) => String(t || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
 const words = (t) => norm(t).split(" ").filter(Boolean);
 const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|half|twice|double|triple)\b/i;
-const SPINE = /^(this is|these are|what's the difference|whats the difference)\b/;
+// the fixed spine: "This is X." and the question — only "How are they different?" or "What's the difference?" (BRAND.md §2)
+const QUESTIONS = ["how are they different", "what's the difference"];
+const SPINE = /^(this is|these are|how are they different|what's the difference|whats the difference)\b/;
 const singular = (w) => w.replace(/ies$/, "y").replace(/([^sui])s$/, "$1"); // miles→mile, celsius stays
 const term = (t) => words(t).filter((w) => !["a", "an", "the"].includes(w)).map(singular).join(" ");
 const spoken = (s) => s.lines.filter((l) => !l.cta && l.text && l.text !== "auto");
@@ -118,6 +120,10 @@ export function check(project, root = ROOT) {
     const fam = jaccard(sfxFamilies(s), sfxFamilies(prev.s));
     if (fam >= 0.8) add("warn", "variation", `sound effects are the same families as ${prev.name} — change the uisfx style / earshot sounds`);
   }
+
+  // format: each comparison's question is one of the two allowed wordings (which one fits the pair is the writer's call)
+  const odd = s.lines.filter((l) => l.question && !QUESTIONS.includes(norm(l.text)));
+  if (odd.length) add("warn", "question", `${odd.map((l) => `"${l.text}"`).join(", ")} — ask "How are they different?" (things) or "What's the difference?" (terms)`);
 
   // rule 1 + 3: real educational value — a real example with numbers in every comparison, facts on every card
   for (const [pid, p] of Object.entries(s.pairs || {})) {
