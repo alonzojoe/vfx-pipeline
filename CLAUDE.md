@@ -30,6 +30,10 @@ Reels are 1080x1920 (9:16) by default.
   `input/<p>/voice/samples/` to compare. Older reels (own make.sh): run it by hand, then `node hyperframes/<p>/build.mjs`.
   vfx Studio's title-bar **Voice** picker (Warm · Clear · Raw) writes the same brand.json key and re-applies it to the
   open reel (`enhance` run).
+- New voice only when the words change: `node scripts/voice-needed.mjs <p>` (exit 0 = re-voice) compares the text
+  build.mjs voices ("auto" CTA resolved) and the voice/model with the last take's `script.words.json`. vfx Studio and
+  `make.sh` use it, so card, colour, sticker, timing and sound edits only rebuild — no ElevenLabs credits. Once voiced,
+  the auto CTA keeps the line the voice says (a newer TOPICS.md row can't change it).
 - FFmpeg helpers: `probe, trim, to-reel, concat, add-music, extract-audio, compress` in `scripts/`.
 
 ## Rules

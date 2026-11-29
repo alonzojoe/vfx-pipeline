@@ -33,10 +33,17 @@ const CTA_POOL = {
   save: ["Save this video so you don't forget!", "Save this video for later!"],
 };
 const CTA_TYPES = Object.keys(CTA_POOL);
+const VOICED_TEXT = (() => {
+  try { return JSON.parse(readFileSync(join(HERE, "..", "..", "input", PROJECT, "voice", "script.words.json"), "utf8")).text || ""; }
+  catch { return ""; }
+})();
 let CTA_TYPE = null;
 S.lines.forEach((l) => {
   if (!l.cta) return;
   if (l.text && l.text !== "auto") { CTA_TYPE = l.ctaType || (/^save/i.test(l.text) ? "save" : /like/i.test(l.text) ? "like" : "follow"); return; }
+  // once voiced, keep the CTA line the voice already says (a newer TOPICS.md row must never change the words)
+  const said = CTA_TYPES.flatMap((t) => CTA_POOL[t].map((text) => ({ t, text }))).find((c) => VOICED_TEXT.trim().endsWith(c.text));
+  if (said && (!l.ctaType || l.ctaType === said.t)) { CTA_TYPE = said.t; l.text = said.text; return; }
   const prevType = ((prevRow() || "").match(/cta:\s*(\w+)/) || [])[1];
   let t = l.ctaType || CTA_TYPES[PH % CTA_TYPES.length];
   if (!l.ctaType && t === prevType) t = CTA_TYPES[(PH + 1) % CTA_TYPES.length];

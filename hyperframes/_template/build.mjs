@@ -39,11 +39,20 @@ const CTA_POOL = {
   ],
 };
 const CTA_TYPES = Object.keys(CTA_POOL);
+const VOICED_TEXT = (() => {
+  try { return JSON.parse(readFileSync(join(HERE, "..", "..", "input", PROJECT, "voice", "script.words.json"), "utf8")).text || ""; }
+  catch { return ""; }
+})();
 let CTA_TYPE = null;
 S.lines.forEach((l) => {
   if (!l.cta) return;
   const forced = CTA_POOL[l.ctaType] ? l.ctaType : null;
   if (l.text && l.text !== "auto") { CTA_TYPE = forced || (/like/i.test(l.text) ? "like" : "follow"); return; }
+  // once voiced, keep the CTA line the voice already says: the pick depends on TOPICS.md, and a newer row there must
+  // never change the words (that would re-voice the reel and spend ElevenLabs credits)
+  const voiced = VOICED_TEXT.trim();
+  const said = CTA_TYPES.flatMap((t) => CTA_POOL[t].map((text) => ({ t, text }))).find((c) => voiced.endsWith(c.text));
+  if (said && (!forced || forced === said.t)) { CTA_TYPE = said.t; l.text = said.text; return; }
   const prevType = ((prevRow() || "").match(/cta:\s*(\w+)/) || [])[1];
   let t = forced || CTA_TYPES[PH % CTA_TYPES.length];
   if (!forced && t === prevType) t = CTA_TYPES[(PH + 1) % CTA_TYPES.length];
