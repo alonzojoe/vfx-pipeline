@@ -8,8 +8,6 @@
   added back. So after a cloud session opens or comments on a PR, remove it right away: edit the description in
   Joe's browser (signed in as alonzojoe), or run `./scripts/strip-pr-footer.sh [PR numbers…]` on the Mac.
   Never leave a PR with the footer.
-  Always finish the reply with the paste-ready command for the PRs just opened/merged:
-  `cd ~/Desktop/vfx && ./scripts/strip-pr-footer.sh <PR numbers>`.
 - **Commit small and often.** One logical step per commit — scaffold, a component, a fix, a doc — never one giant
   commit at the end. If a task has 6 steps, it has ~6 commits.
 - **Commit message format: `type: message`** — lowercase type, colon, short imperative message (≤ 72 chars),
