@@ -9,7 +9,11 @@ import { notifyRunEnd } from './notify'
 const COMMANDS: Record<RunKind, (p: string) => string> = {
   // FPS = the export frame rate chosen next to Export (render.sh passes it to HyperFrames)
   make: (p) => `FPS=${getFps()} ./hyperframes/${q(p)}/make.sh`, // voice (if missing/changed) → build → render
-  voice: (p) => `./hyperframes/${q(p)}/make.sh --no-render`, // ElevenLabs voice → synced build (no terminal)
+  // ElevenLabs only when the spoken words or the voice changed (scripts/voice-needed.mjs); a card, colour, sticker or
+  // sound change just rebuilds — older reels' make.sh copies re-voiced on every run and spent credits
+  voice: (p) =>
+    `if node scripts/voice-needed.mjs ${q(p)}; then ./hyperframes/${q(p)}/make.sh --no-render; ` +
+    `else node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs; fi`,
   build: (p) => `node hyperframes/${q(p)}/build.mjs`,
   // re-process the kept raw take with the chosen voice preset (free, no ElevenLabs), then rebuild
   enhance: (p) => `node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs`,

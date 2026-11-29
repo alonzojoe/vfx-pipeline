@@ -9,13 +9,9 @@ VOICE_DIR="$ROOT/input/$P/voice"
 REVOICE=0; RENDER=1
 for a in "$@"; do case "$a" in --revoice) REVOICE=1;; --no-render) RENDER=0;; esac; done
 
-# auto-revoice when the words or the voice/model in script.json differ from the ones that made the current file.
-# Compare the text the builder actually voices ("auto" CTA resolved) — the raw "auto" never matches, which used to
-# re-voice (and spend ElevenLabs credits) on every run.
-if [ -f "$VOICE_DIR/script.words.json" ] && ! node -e '
-  const s=require(process.argv[1]).voice, w=require(process.argv[2]);
-  process.exit(s.id===w.voice && s.model===w.model && (w.text||"").trim()===process.argv[3].trim() ? 0 : 1)' \
-  "$HERE/script.json" "$VOICE_DIR/script.words.json" "$(node "$HERE/build.mjs" --print-text)"; then
+# re-voice only when the spoken words or the voice/model changed (scripts/voice-needed.mjs — "auto" CTA resolved);
+# card, colour, sticker and sound changes keep the current take and cost no ElevenLabs credits
+if [ -f "$VOICE_DIR/script.words.json" ] && node "$ROOT/scripts/voice-needed.mjs" "$P"; then
   echo "▸ Script or voice changed in script.json → regenerating voice"; REVOICE=1
 fi
 if [ "$REVOICE" = 1 ]; then rm -f "$VOICE_DIR/script.mp3" "$VOICE_DIR/script.raw.mp3" "$VOICE_DIR/script.fx.json" "$VOICE_DIR/script.words.json"; fi
