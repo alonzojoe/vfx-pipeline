@@ -25,7 +25,9 @@ repetitive, or template-based" videos — a reel where only the nouns change is 
 
 Per comparison (×2):
 1. **"This is X." → "This is Y."** — each card pops in as it's named (`show` left/right).
-2. **"What's the difference?"** — always exactly these words, in both comparisons (cards wiggle, "?" marks).
+2. **The question** — one of exactly two, picked for what's compared (cards wiggle, "?" marks):
+   **"How are they different?"** for things you can see or touch (animals, places, objects, food) and
+   **"What's the difference?"** for words, ideas, units and money terms. Each comparison picks its own.
 3. **One line about X, one line about Y** — short, plain, correct (`focus` + orange arrow).
 4. **One real example with numbers** — "Water boils at 100°C, which is 212°F." / "A 5K race is about 3.1 miles."
    The numbers are on the cards and pulse/pop as they're said. Math and facts double-checked.
@@ -102,7 +104,7 @@ No other colors for brand elements. No gradients except inside mock bank cards.
 
 ## 8. Motion
 - Pops with `back.out` overshoot; captions pop per chunk; cards enter rotated and settle.
-- "What's the difference?" → cards wiggle + orange "?" marks float.
+- The question ("How are they different?" / "What's the difference?") → cards wiggle + orange "?" marks float.
 - Pointing → hand-drawn orange arrow draws from the fingertip to the card, the card bumps when it lands,
   the other card dims.
 - Topic switch → old cards fly out sideways with a whoosh.
@@ -131,6 +133,6 @@ No other colors for brand elements. No gradients except inside mock bank cards.
 
 ## 10. Never
 - Doubled arrows, rings around cards, text on text, floating doodles, leftover elements after their beat.
-- The same background, hook or CTA type as the previous reel. Any question other than "What's the difference?". A reel where only the nouns changed.
+- The same background, hook or CTA type as the previous reel. Any question other than "How are they different?" or "What's the difference?" (or the one that doesn't fit the pair). A reel where only the nouns changed.
 - Unlicensed music/SFX. Advice instead of education. Generic names in mock UIs.
 - More than one video in `output/<topic>/` (only `<topic>-final_edit.mp4` / `<topic>-final-edit.mp4`).
