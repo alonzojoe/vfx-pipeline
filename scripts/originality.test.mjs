@@ -41,6 +41,21 @@ try {
   assert.equal(third.pass, false);
   const rules = third.results.filter((o) => o.level === "fail").map((o) => o.rule).sort();
   assert.deepEqual(rules, ["perspective", "repetitive", "template"], JSON.stringify(third.results));
+  // only the two question wordings pass the format check
+  assert.ok(!second.results.some((o) => o.rule === "question"), "What's the difference? is allowed");
+  reel("fourth", { pairs: { p1: { left: "bridge", right: "overpass" } }, cards: cards("bridge", "overpass"), lines: [
+    { text: "Every overpass is a bridge, but not the other way around.", pair: "intro" },
+    { text: "This is a bridge.", pair: "p1", show: "left" }, { text: "This is an overpass.", pair: "p1", show: "right" },
+    { text: "How are they different?", pair: "p1", question: true },
+    { text: "A bridge crosses water or a valley.", pair: "p1", focus: "left" }, { text: "An overpass crosses another road.", pair: "p1", focus: "right" },
+    { text: "The longest bridge runs about 165 kilometers!", pair: "p1" },
+    { text: "Which is which?", pair: "p1", question: true },
+    { text: "Over the road, overpass.", pair: "tip", recap: { term: "Joe's tip", means: "over = overpass" } }, { text: "auto", cta: true }] });
+  const q = check("fourth", root).results.filter((o) => o.rule === "question");
+  assert.equal(q.length, 1, JSON.stringify(q));
+  assert.equal(q[0].level, "warn");
+  assert.match(q[0].msg, /Which is which/);
+  assert.doesNotMatch(q[0].msg, /"How are they different\?"[,]/);
   // re-checking an older reel never fails because a NEWER reel copied it
   assert.equal(check("first", root).pass, true);
   console.log("originality ✓");
