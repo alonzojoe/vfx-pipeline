@@ -259,8 +259,8 @@ lines.forEach((l) => {
     tl.push(`tl.to(["${C("left")}","${C("right")}"], {scale:1, opacity:1, duration:0.3, ease:"power3.out"}, ${l.start});`);
   }
   // no border/ring on the target card: the arrow alone points at it (a ring covers the card label)
-  // "What's the difference?" → both cards wiggle + floating question marks
-  if (l.question || /difference\?/i.test(l.text)) {
+  // the question ("How are they different?" / "What's the difference?") → both cards wiggle + floating "?" marks
+  if (l.question || /difference\?|are they different\?/i.test(l.text)) {
     tl.push(`tl.to(["${C("left")}","${C("right")}"], {rotation:3, duration:0.09, yoyo:true, repeat:5, ease:"sine.inOut"}, ${r3(l.start + 0.1)});`);
     tl.push(`tl.set(["${C("left")}","${C("right")}"], {rotation:0}, ${r3(l.start + 0.7)});`);
     const qs = [[250, 1120, -14], [800, 1090, 12], [880, 1300, 18]];
