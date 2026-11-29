@@ -188,3 +188,8 @@ YouTube pays for original, authored content and refuses "content that looks like
   and it comes back on edits made from there. Right after opening/merging a PR from a cloud session, remove it:
   edit it out in Joe's browser, or run `./scripts/strip-pr-footer.sh <PR numbers>` (no args = every PR).
 - `./scripts/pr.sh` (Joe's own gh login) never adds it.
+- **Always end the reply** after opening or merging PRs from a cloud session with the exact terminal command for those
+  PR numbers, in a code block Joe can paste:
+  ```bash
+  cd ~/Desktop/vfx && ./scripts/strip-pr-footer.sh <PR numbers>
+  ```
