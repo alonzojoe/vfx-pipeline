@@ -1,7 +1,7 @@
 # Reel rules (short version — the full rules live in the root docs)
 
 - Read `BRAND.md` before every reel (topics, script style, colors, fonts, avatar, motion, sound, randomized CTA).
-- Format: two comparisons per reel ("This is X. This is Y." → "What's the difference?" (always these words) → one line
+- Format: two comparisons per reel ("This is X. This is Y." → "How are they different?" (things you can see/touch) or "What's the difference?" (words, ideas, units, money terms) — only these two → one line
   each → a real example), one line in Joe's own voice, CTA. Vary the hook and look vs the previous reel — never "only
   the nouns change".
 - Read `REVIEW.md` before calling a reel done; `./scripts/review.sh <project>` and look at every frame.
