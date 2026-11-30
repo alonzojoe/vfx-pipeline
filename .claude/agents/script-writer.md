@@ -30,6 +30,12 @@ The format — exactly 2 comparisons, straight to the point (~25–35s):
    him to confirm it in his own words.
 6. CTA line `{"text": "auto", "cta": true}` — build.mjs picks **follow** or **like** (never "save"), the other type
    than the previous reel, and rotates the wording. A CTA in Joe's own script stays only if it asks to follow or like.
+   Mini CTA chips (~1.5 s, in the caption band between the cards and the sticker; captions step aside):
+   **Follow** = Joe's avatar (`general/brand/avatar-cta.png`) + @knowledgebyjoe, the orange + turns into a check (no
+   "Follow" word, so it fits TikTok, YouTube and Facebook); **Like** = an orange Like button, the heart fills, "Liked",
+   +1. The closing CTA line plays its type's chip automatically (`"ctaChip": false` turns it off). A CTA in the middle
+   only when Joe asks: one short spoken line (≤ 6 words, e.g. "Quick like if this helps!") with `"ctaChip": "like"` or
+   `"follow"`, usually at the topic switch — never inside a comparison.
 
 YouTube's repetitive-content rule (July 2026): the spine stays, everything around it changes per reel — rotate the
 hook (the "This is X" opener, a question, a surprising number, "most people get this wrong"), card colours and art,
