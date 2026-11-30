@@ -94,6 +94,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, 
 // ---------- layout ----------
 const L = {
   captionTop: 908,        // caption in the middle: between the cards and the avatar — eyes stay in one band
+  chipTop: 900,            // mini Follow / Like CTA chip: same band as the caption (≈900–1050), above the sticker
   cardTop: 200,            // wrapper top (label 112px + card 560px) — titles stay below the top 200px app UI (tabs)
   cardW: 460, cardH: 560, labelH: 112,   // label row 96px + 16px gap so y/g/p tails never touch the card
   slots: { left: 60, right: 560 },
@@ -308,6 +309,19 @@ if (recapLines.length) cue("whoosh-big", recapLines[0].start - 0.12);
 const ctaLine = lines.find((l) => l.cta);
 if (ctaLine && recapLines.length) tl.push(`tl.to(${JSON.stringify(recapLines.map((_, m) => `#recap-${m + 1}`))}, {opacity:1, scale:1, duration:0.3}, ${ctaLine.start});`);
 
+// ---------- mini CTA chips: a fast Follow (Joe's avatar + handle, the + turns into a check) or Like (orange button) ----------
+// script.json: any line can carry "ctaChip": "follow" | "like" (a CTA in the middle); the closing CTA line ("cta": true)
+// gets the chip of its CTA type unless it says "ctaChip": false. They pop in the caption band between the cards and the
+// sticker for ~1.5 s, and the captions skip that moment.
+const CHIP_DUR = { follow: 1.5, like: 1.3 };
+const chips = lines.map((l) => {
+  const kind = l.ctaChip === false ? null : l.ctaChip || (l.cta ? CTA_TYPE : null);
+  if (!CHIP_DUR[kind]) { if (l.ctaChip) console.warn(`⚠ ctaChip "${l.ctaChip}" — use "follow" or "like"`); return null; }
+  const at = r3(l.start + 0.05);
+  return { kind, at, end: r3(at + CHIP_DUR[kind]) };
+}).filter(Boolean);
+const underChip = (a, b) => chips.some((c) => a < c.end && b > c.at);
+
 // captions in the middle (between cards and avatar): 1–3 word chunks, break on punctuation
 let ci = 0;
 lines.forEach((l) => {
@@ -322,6 +336,7 @@ lines.forEach((l) => {
   chunks.forEach((c, k) => {
     const start = k === 0 ? l.start : r3(c[0].start - 0.04);
     const end = k < chunks.length - 1 ? r3(chunks[k + 1][0].start - 0.04) : l.end;
+    if (underChip(start, end)) return; // a mini CTA chip owns the caption band right now
     const id = `cap-${++ci}`;
     els.push(`<div id="${id}" class="clip caption" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="4">${esc(c.map((w) => w.word).join(" "))}</div>`);
     tl.push(`tl.fromTo("#${id}", {scale:0.75, opacity:0, y:10}, {scale:1, opacity:1, y:0, duration:0.18, ease:"back.out(2.5)"}, ${start});`);
@@ -377,6 +392,49 @@ lines.forEach((l, i) => {
       cue(target === "left" ? "swoosh-left" : "swoosh-right", t0 - 0.02);
       cue("tap", t0 + 0.3);
     }
+  }
+});
+
+// mini CTA chips (see above): elements + motion. Deterministic GSAP only, so every frame seeks exactly.
+const PLUS = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 4v16M4 12h16" /></svg>`;
+const CHECK = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4.5 12.5l5 5 10-11" /></svg>`;
+const HEART = `M12 20.5s-7.6-4.6-9.5-9.2C1.1 7.9 3.2 4.5 6.7 4.5c2 0 3.6 1.1 4.3 2.6.7-1.5 2.4-2.6 4.3-2.6 3.5 0 5.6 3.4 4.2 6.8-1.9 4.6-7.5 9.2-7.5 9.2z`;
+const CHIP_AVATAR = BRAND?.ctaAvatar || BRAND?.avatar;
+const handleHtml = (BRAND?.parts || [[BRAND?.handle || "", "hot"]]).map(([t, c]) => `<span class="mc-${c === "ink" ? "ink" : "hot"}">${esc(t)}</span>`).join("");
+chips.forEach((c, k) => {
+  const id = `mc-${k + 1}`, t = c.at, d = r3(c.end - c.at);
+  if (c.kind === "follow") {
+    const SP = [[-70, -60], [0, -86], [70, -60], [-84, 10], [84, 10]];
+    fx.push(`<div id="${id}" class="clip mini-cta" style="top:${L.chipTop}px" data-start="${t}" data-duration="${d}" data-track-index="7"><div id="${id}-in" class="mc-pill">
+      <div id="${id}-av" class="mc-av">${CHIP_AVATAR ? `<img id="${id}-img" src="general/brand/${CHIP_AVATAR}" alt="" />` : ""}<span id="${id}-rip" class="mc-rip"></span>${
+        SP.map((_, n) => `<span id="${id}-s${n}" class="mc-spark"></span>`).join("")}<span id="${id}-plus" class="mc-badge mc-plus">${PLUS}</span><span id="${id}-check" class="mc-badge mc-check">${CHECK}</span></div>
+      <div class="mc-name">${handleHtml}</div></div></div>`);
+    tl.push(`tl.fromTo("#${id}-in", {scale:0.55, opacity:0}, {scale:1, opacity:1, duration:0.22, ease:"back.out(2.2)"}, ${t});`);
+    tl.push(`tl.to("#${id}-av", {scale:0.88, duration:0.06, yoyo:true, repeat:1, ease:"power2.out"}, ${r3(t + 0.45)});`);
+    tl.push(`tl.fromTo("#${id}-rip", {scale:0.2, opacity:0.45}, {scale:2.6, opacity:0, duration:0.3, ease:"power2.out", immediateRender:false}, ${r3(t + 0.47)});`);
+    tl.push(`tl.to("#${id}-plus", {opacity:0, duration:0.04}, ${r3(t + 0.5)});`);
+    tl.push(`tl.fromTo("#${id}-check", {scale:0.3, opacity:0}, {scale:1, opacity:1, duration:0.3, ease:"back.out(3)"}, ${r3(t + 0.5)});`);
+    SP.forEach(([dx, dy], n) => tl.push(`tl.fromTo("#${id}-s${n}", {x:0, y:0, scale:0.4, opacity:1}, {x:${dx}, y:${dy}, scale:1, opacity:0, duration:0.35, ease:"power2.out", immediateRender:false}, ${r3(t + 0.52)});`));
+    tl.push(`tl.to("#${id}-in", {scale:0.7, opacity:0, duration:0.18, ease:"power2.in"}, ${r3(c.end - 0.2)});`);
+    cue("pop", t); cue("tap", t + 0.45); cue("check", t + 0.5);
+  } else {
+    const DOTS = [[0, -64], [46, -46], [64, 0], [46, 46], [0, 64], [-46, 46], [-64, 0], [-46, -46]];
+    fx.push(`<div id="${id}" class="clip mini-cta" style="top:${L.chipTop + 10}px" data-start="${t}" data-duration="${d}" data-track-index="7"><div id="${id}-in" class="mc-likewrap">
+      <div id="${id}-btn" class="mc-like"><div class="mc-hic"><span id="${id}-rip" class="mc-lrip"></span>${
+        DOTS.map((_, n) => `<span id="${id}-d${n}" class="mc-dot"></span>`).join("")}<svg class="mc-heart" viewBox="0 0 24 24"><path d="${HEART}" fill="none" /></svg><svg id="${id}-fill" class="mc-heart mc-fill" viewBox="0 0 24 24"><path d="${HEART}" /></svg></div>
+        <div class="mc-ltxt"><span id="${id}-a">Like</span><span id="${id}-b" class="mc-liked">Liked</span></div></div>
+      <span id="${id}-p1" class="mc-plus1">+1</span></div></div>`);
+    tl.push(`tl.fromTo("#${id}-in", {scale:0.5, opacity:0}, {scale:1, opacity:1, duration:0.22, ease:"back.out(2.2)"}, ${t});`);
+    tl.push(`tl.to("#${id}-btn", {scale:0.86, duration:0.06, yoyo:true, repeat:1, ease:"power2.out"}, ${r3(t + 0.35)});`);
+    tl.push(`tl.fromTo("#${id}-rip", {scale:0.4, opacity:0.5}, {scale:2.2, opacity:0, duration:0.33, ease:"power2.out", immediateRender:false}, ${r3(t + 0.38)});`);
+    tl.push(`tl.fromTo("#${id}-fill", {scale:0}, {scale:1, duration:0.3, ease:"back.out(3)"}, ${r3(t + 0.4)});`);
+    tl.push(`tl.to("#${id}-a", {opacity:0, duration:0.04}, ${r3(t + 0.4)});`);
+    tl.push(`tl.fromTo("#${id}-b", {opacity:0}, {opacity:1, duration:0.04}, ${r3(t + 0.4)});`);
+    DOTS.forEach(([dx, dy], n) => tl.push(`tl.fromTo("#${id}-d${n}", {x:0, y:0, scale:0.3, opacity:1}, {x:${dx}, y:${dy}, scale:1, opacity:0, duration:0.33, ease:"power2.out", immediateRender:false}, ${r3(t + 0.42)});`));
+    tl.push(`tl.fromTo("#${id}-p1", {y:14, scale:0.6, opacity:0}, {y:0, scale:1.1, opacity:1, duration:0.15, ease:"back.out(2)"}, ${r3(t + 0.45)});`);
+    tl.push(`tl.to("#${id}-p1", {y:-24, opacity:0, duration:0.3, ease:"power1.in"}, ${r3(t + 0.85)});`);
+    tl.push(`tl.to("#${id}-in", {scale:0.6, opacity:0, duration:0.18, ease:"power2.in"}, ${r3(c.end - 0.2)});`);
+    cue("pop", t); cue("tap", t + 0.35); cue("check", t + 0.4);
   }
 });
 
@@ -518,6 +576,37 @@ const html = `<!doctype html>
       #root { position: relative; width: 100%; height: 100%; font-family: "Fredoka", sans-serif; color: var(--ink); }
 
       .bg { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; object-fit: cover; object-position: 50% 0; transform-origin: 50% 40%; z-index: 0; }
+      /* mini CTA chips — Follow: avatar + handle, + turns into a check; Like: orange button, heart fills */
+      .mini-cta { position: absolute; left: 0; right: 0; display: flex; justify-content: center; z-index: 22; }
+      .mc-pill { display: flex; align-items: center; gap: 22px; height: 150px; box-sizing: border-box; padding: 0 44px 0 16px;
+                 background: #fff; border: 5px solid var(--ink); border-radius: 999px; box-shadow: 8px 8px 0 var(--ink); }
+      .mc-av { position: relative; width: 112px; height: 112px; flex: none; }
+      .mc-av img { width: 112px; height: 112px; border-radius: 50%; box-sizing: border-box; border: 6px solid var(--hot);
+                   object-fit: cover; display: block; background: #fff; }
+      .mc-rip { position: absolute; right: -10px; bottom: -10px; width: 62px; height: 62px; border-radius: 50%; background: var(--hot); opacity: 0; }
+      .mc-spark { position: absolute; left: 49px; top: 49px; width: 14px; height: 14px; border-radius: 50%; background: var(--hot); opacity: 0; }
+      .mc-badge { position: absolute; right: -6px; bottom: -6px; width: 46px; height: 46px; border-radius: 50%; border: 4px solid #fff;
+                  display: flex; align-items: center; justify-content: center; }
+      .mc-badge path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .mc-plus { background: var(--hot); }
+      .mc-check { background: var(--ink); opacity: 0; }
+      .mc-name { font: 58px/1 "Patrick Hand", cursive; white-space: nowrap; }
+      .mc-ink { color: var(--ink); } .mc-hot { color: var(--hot); }
+      .mc-likewrap { position: relative; }
+      .mc-like { display: flex; align-items: center; gap: 18px; height: 130px; box-sizing: border-box; padding: 0 50px 0 40px;
+                 background: var(--hot); border: 5px solid var(--ink); border-radius: 999px; box-shadow: 8px 8px 0 var(--ink); }
+      .mc-hic { position: relative; width: 76px; height: 76px; flex: none; }
+      .mc-heart { position: absolute; inset: 0; width: 76px; height: 76px; overflow: visible; }
+      .mc-heart path { stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+      .mc-fill path { fill: #fff; }
+      .mc-fill { transform: scale(0); }
+      .mc-lrip { position: absolute; left: 0; top: 0; width: 76px; height: 76px; border-radius: 50%; background: #fff; opacity: 0; }
+      .mc-dot { position: absolute; left: 30px; top: 30px; width: 16px; height: 16px; border-radius: 50%; background: #fff; opacity: 0; }
+      .mc-ltxt { position: relative; width: 170px; height: 60px; font: 600 58px/60px "Fredoka", sans-serif; color: #fff; }
+      .mc-ltxt span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+      .mc-liked { opacity: 0; }
+      .mc-plus1 { position: absolute; left: 100%; top: 34px; margin-left: 22px; font: 600 54px/1 "Fredoka", sans-serif; color: var(--hot);
+                  -webkit-text-stroke: 2px var(--ink); opacity: 0; }
       .caption { position: absolute; left: 50px; right: 50px; top: ${L.captionTop}px; height: 110px; text-align: center; white-space: nowrap;
                  font: 80px/110px "Patrick Hand", cursive; color: var(--ink); z-index: 20;
                  /* paper-coloured halo: the arrow from the fingertip passes cleanly behind the words */
