@@ -15,7 +15,9 @@ Any topic, general knowledge (Celsius vs Fahrenheit, kilometers vs miles, weathe
 **"This is X." → "This is Y."** (cards pop in) → **"What's the difference?"** or **"How are they different?"**
 (mixed up) → **one line about each** → **a real example
 with numbers** (the facts pop on the cards as they're said). Then **one line in Joe's own voice** (a take or a memory
-trick, shown as a "Joe's tip" tile) and a **follow or like CTA** (never the same type twice in a row).
+trick, shown as a "Joe's tip" tile) and a **follow or like CTA** (never the same type twice in a row) with its mini
+animation: **Follow** = your avatar + handle, the + turns into a check; **Like** = an orange Like button. Ask for a
+like or follow CTA in the middle too, and the script adds a short line with the same chip.
 
 **Originality check** (`node scripts/originality.mjs <reel>`): YouTube's four examples of unmonetizable content —
 repetitive with minimal variation, the same storyline template, slideshow-like with little educational value,
