@@ -33,8 +33,7 @@ Nothing gets published (or sent to Joe as "final") until this passes.
       (y ≈1635–1719, centered under the sticker), plain text in Patrick Hand: no pill/box/avatar, nothing overlapping it.
 - [ ] Cards carry no names; only a mock UI of something personal (bank card, account, invoice, pay stub) uses Joe's
       name ("JOE", "Joe's Account"), never "You"/"User"/generic.
-- [ ] Each question is exactly "How are they different?" (things you can see/touch) or "What's the difference?"
-      (words, ideas, units, money terms) — and the one that fits its pair.
+- [ ] Each question is exactly "What's the difference?" or "How are they different?" (mixed up is good).
 - [ ] Originality section of REPORT.md has no ❌ (YouTube's repetitive / mass-produced rules: new topic, own wording,
       a different hook than the previous reel, a real example per comparison, a line in Joe's OWN words — not a draft).
 - [ ] Background fills the frame edge to edge (no strips, borders or letterboxing), and its texture doesn't fight the text.
