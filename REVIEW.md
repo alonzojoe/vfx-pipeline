@@ -64,6 +64,8 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 - [ ] Hook in the first 2s, clear payoff, CTA at the end.
 - [ ] CTA is follow or like (never save), the other type than the previous reel, its icon pops beside the handle, and
       `TOPICS.md` logs it (`bg: … · cta: <type>`).
+- [ ] Mini CTA chips: the closing CTA's chip plays (Follow: avatar + handle, + → ✓; Like: orange button, heart fills),
+      any mid-video chip sits at the topic switch, none covers a card or the sticker, captions don't show under it.
 
 ## Export
 - [ ] 1080×1920, 30 or 60 fps (the app's switch / `FPS=60`), H.264 + AAC, 15–60s (REPORT.md checks these).
