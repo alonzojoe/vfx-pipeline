@@ -40,6 +40,12 @@ Then:
    quick comparisons!") or **like** ("Hit like if this made sense!"), never the same type as the previous reel, wording
    rotated from 4 variants each. In script.json: `{"text": "auto", "cta": true}` — build.mjs picks the type + wording
    (force one with `"ctaType": "like"`) and a + / thumbs-up icon pops beside the handle. Log `cta: <type>` in `TOPICS.md`.
+   Mini CTA chips (~1.5 s, in the caption band between the cards and the sticker; captions step aside):
+   **Follow** = Joe's avatar (`general/brand/avatar-cta.png`) + @knowledgebyjoe, the orange + turns into a check (no
+   "Follow" word, so it fits TikTok, YouTube and Facebook); **Like** = an orange Like button, the heart fills, "Liked",
+   +1. The closing CTA line plays its type's chip automatically (`"ctaChip": false` turns it off). A CTA in the middle
+   only when Joe asks: one short spoken line (≤ 6 words, e.g. "Quick like if this helps!") with `"ctaChip": "like"` or
+   `"follow"`, usually at the topic switch — never inside a comparison.
 
 What changes every reel (never the same as the previous one — check `TOPICS.md`):
 - **Hook**: "This is X. This is Y." / a question ("Celsius or Fahrenheit?") / a surprising number ("Water boils at

@@ -1,6 +1,7 @@
 {
  "handle": "@knowledgebyjoe",
  "avatar": null,
+ "ctaAvatar": "avatar-cta.png",
  "_about": "Channel handle shown fixed at the bottom of every reel (just under the sticker, above the platform UI zone): PLAIN text in Patrick Hand (the caption font) \u2014 no pill, no box, no avatar. parts = handle split into colored pieces: hot = arrow orange (#ff4d2e), ink = black. Joe's choice: @knowledgeby (black) + joe (orange).",
  "parts": [
   [

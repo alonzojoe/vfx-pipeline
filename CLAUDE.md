@@ -151,6 +151,11 @@ YouTube pays for original, authored content and refuses "content that looks like
 - CTA is follow or like only (no "save"), never the same type as the previous reel, wording rotated: CTA line in
   script.json = `{"text": "auto", "cta": true}`; build.mjs picks it, adds the matching icon beside the handle,
   and make.sh compares the resolved text so the voice stays in sync. Log `cta: <type>` in TOPICS.md. See BRAND.md §2.
+- Mini CTA chips (builder: `chips` in `_template/build.mjs`, `L.chipTop` 900): Follow (Joe's avatar
+  `general/brand/avatar-cta.png` from brand.json `ctaAvatar` + handle, + → ✓) and Like (orange button, heart fills,
+  +1), ~1.5 s in the caption band; captions skip that moment. The closing `cta` line gets its type's chip
+  (`"ctaChip": false` = off); any other line can carry `"ctaChip": "like" | "follow"` for a CTA in the middle — only
+  when Joe asks, as a short spoken line (≤ 6 words) at the topic switch.
 
 ## Sound mix (not machine-made) — every reel
 - New reels: library sounds only (uisfx CC0 styles + earshot renders), lead hits and layers alike. Older reels used
