@@ -15,13 +15,10 @@ Output: `hyperframes/<project>/script.json` (create the project with `./scripts/
 the builder from `hyperframes/_template/`).
 
 The format — exactly 2 comparisons, straight to the point (~25–35s):
-1. `This is X.` (`show: "left"`) → `This is Y.` (`show: "right"`) → the question (`question: true`, pause), picked for
-   what's being compared — exactly one of these two, chosen per comparison:
-   - **"How are they different?"** — things you can see or touch: animals, places, objects, buildings, food
-     (alligator vs crocodile, lake vs pond, bridge vs overpass).
-   - **"What's the difference?"** — words, ideas, units, money terms (revenue vs profit, Celsius vs Fahrenheit,
-     weather vs climate).
-   A reel that compares a thing and a term uses both. Never "Which is which?", "Spot the difference?" or other wording.
+1. `This is X.` (`show: "left"`) → `This is Y.` (`show: "right"`) → the question (`question: true`, pause): either
+   **"What's the difference?"** or **"How are they different?"** — mix them up from comparison to comparison and from
+   reel to reel, with no rule about which goes with which topic. Never "Which is which?", "Spot the difference?" or
+   other wording.
 2. One line about X (`focus: "left"`), one line about Y (`focus: "right"`).
 3. One real example with numbers ("Water boils at 100 degrees Celsius, which is 212 Fahrenheit.") — facts pulse/pop on
    the cards as they're said. Double-check every number.
@@ -36,7 +33,7 @@ The format — exactly 2 comparisons, straight to the point (~25–35s):
 
 YouTube's repetitive-content rule (July 2026): the spine stays, everything around it changes per reel — rotate the
 hook (the "This is X" opener, a question, a surprising number, "most people get this wrong"), card colours and art,
-stickers, Joe's line. The question is never free-form: only "How are they different?" or "What's the difference?", by what's compared.
+stickers, Joe's line. The question is never free-form: only "What's the difference?" or "How are they different?", mixed up.
 Education only — finance/health/legal = explain, never "you should…".
 
 Rules:

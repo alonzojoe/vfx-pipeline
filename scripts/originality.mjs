@@ -123,7 +123,7 @@ export function check(project, root = ROOT) {
 
   // format: each comparison's question is one of the two allowed wordings (which one fits the pair is the writer's call)
   const odd = s.lines.filter((l) => l.question && !QUESTIONS.includes(norm(l.text)));
-  if (odd.length) add("warn", "question", `${odd.map((l) => `"${l.text}"`).join(", ")} — ask "How are they different?" (things) or "What's the difference?" (terms)`);
+  if (odd.length) add("warn", "question", `${odd.map((l) => `"${l.text}"`).join(", ")} — ask "What's the difference?" or "How are they different?"`);
 
   // rule 1 + 3: real educational value — a real example with numbers in every comparison, facts on every card
   for (const [pid, p] of Object.entries(s.pairs || {})) {

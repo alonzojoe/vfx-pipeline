@@ -25,9 +25,8 @@ repetitive, or template-based" videos — a reel where only the nouns change is 
 
 Per comparison (×2):
 1. **"This is X." → "This is Y."** — each card pops in as it's named (`show` left/right).
-2. **The question** — one of exactly two, picked for what's compared (cards wiggle, "?" marks):
-   **"How are they different?"** for things you can see or touch (animals, places, objects, food) and
-   **"What's the difference?"** for words, ideas, units and money terms. Each comparison picks its own.
+2. **The question** — **"What's the difference?"** or **"How are they different?"**, mixed up between comparisons
+   and reels, no rule about which fits which topic (cards wiggle, "?" marks).
 3. **One line about X, one line about Y** — short, plain, correct (`focus` + orange arrow).
 4. **One real example with numbers** — "Water boils at 100°C, which is 212°F." / "A 5K race is about 3.1 miles."
    The numbers are on the cards and pulse/pop as they're said. Math and facts double-checked.
@@ -133,6 +132,6 @@ No other colors for brand elements. No gradients except inside mock bank cards.
 
 ## 10. Never
 - Doubled arrows, rings around cards, text on text, floating doodles, leftover elements after their beat.
-- The same background, hook or CTA type as the previous reel. Any question other than "How are they different?" or "What's the difference?" (or the one that doesn't fit the pair). A reel where only the nouns changed.
+- The same background, hook or CTA type as the previous reel. Any question other than "What's the difference?" or "How are they different?". A reel where only the nouns changed.
 - Unlicensed music/SFX. Advice instead of education. Generic names in mock UIs.
 - More than one video in `output/<topic>/` (only `<topic>-final_edit.mp4` / `<topic>-final-edit.mp4`).
