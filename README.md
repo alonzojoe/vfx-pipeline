@@ -69,6 +69,8 @@ A CapCut-style editor on top of this pipeline — no Terminal needed:
   (full screen, Esc to exit), **timeline** you can drag clips on (snaps to words).
 - **Voice** picker in the title bar: **Warm** (default), **Clear** or **Raw** — switches the voice sound for every reel
   and re-processes the open reel instantly (no ElevenLabs credits).
+- **Clean up** in the reel picker: shows how much space old review frames take, then (after you confirm) empties the
+  folders inside each reel's `output/<reel>/` and keeps the videos. See `docs/cleanup.md`.
 - **Usage bars** above the timeline, beside Zoom: what's left of your **ElevenLabs** credits and your **Claude** plan, as an icon + bar
   each (green → amber → red); hover for the numbers and reset time, click to check again.
 - **Export** at **30 or 60 fps** with a **progress bar** (Preparing → Rendering frames → Encoding → Balancing loudness;
