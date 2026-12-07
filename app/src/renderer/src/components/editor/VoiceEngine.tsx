@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from 'react'
+import { AudioLines, ChevronDown, Mic } from 'lucide-react'
+import { FREE_VOICES } from '../../../../shared/types'
+import type { VoiceChoice, VoiceInfo } from '../../../../shared/types'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+// Who speaks the reel: ElevenLabs (default, credits) or the free voice (Kokoro on the Mac, Parakeet times the captions).
+// Saved in the reel's script.json "voice.engine" — see docs/free-voice.md.
+
+export const freeName = (id: string): string => FREE_VOICES.find((v) => v.id === id)?.name ?? id
+/** "Voice — ElevenLabs" / "Voice — free (Michael)" */
+export const voiceLabel = (c: VoiceChoice): string => (c.engine === 'free' ? `free (${freeName(c.freeVoice)})` : 'ElevenLabs')
+/** ElevenLabs charges about one credit per character; a take of a 40 s reel is ~650 */
+export const credits = (chars: number): number => Math.max(10, Math.round((chars || 650) / 10) * 10)
+const isKept = (info: VoiceInfo | null, c: VoiceChoice): boolean =>
+  !!info?.kept.includes(c.engine === 'free' ? `free:${c.freeVoice}` : 'elevenlabs')
+
+/** Engine segmented control + one line on what it costs + the free voices — used in the new-reel composer and the title bar. */
+export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onChange: (c: VoiceChoice) => void; info: VoiceInfo | null }): JSX.Element {
+  const free = value.engine === 'free'
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2.5">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+          Voice
+        </span>
+        <div role="radiogroup" aria-label="Voice engine" className="grid flex-1 grid-cols-2 rounded-lg bg-surface-2 p-0.5">
+          {(['elevenlabs', 'free'] as const).map((e) => (
+            <button
+              key={e}
+              role="radio"
+              aria-checked={value.engine === e}
+              onClick={() => onChange({ ...value, engine: e })}
+              className={cn(
+                'h-7 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground',
+                value.engine === e && 'bg-background text-foreground shadow-sm'
+              )}
+            >
+              {e === 'free' ? 'Free voice' : 'ElevenLabs'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {free ? (
+        <>
+          <p className="text-[11.5px] leading-snug text-muted-foreground">
+            Runs on your Mac · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · captions timed by Parakeet
+            {info && !info.installed && <> · installs once (~700 MB)</>}
+          </p>
+          <div role="radiogroup" aria-label="Free voice" className="grid grid-cols-3 gap-1.5">
+            {FREE_VOICES.map((v) => (
+              <button
+                key={v.id}
+                role="radio"
+                aria-checked={value.freeVoice === v.id}
+                onClick={() => onChange({ ...value, freeVoice: v.id })}
+                className={cn(
+                  'rounded-lg border border-input bg-background px-2 py-1.5 text-left transition-colors hover:border-primary/60',
+                  value.freeVoice === v.id && 'border-primary bg-primary/10 ring-1 ring-primary'
+                )}
+              >
+                <span className="block text-xs font-medium">{v.name}</span>
+                <span className="block text-[10.5px] text-muted-foreground">{v.about}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-[11.5px] leading-snug text-muted-foreground">
+          {info?.elevenName ?? 'Liam'} · most natural · about <b className="font-semibold text-foreground">{credits(info?.chars ?? 0)} credits</b> per take
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** What pressing "Use …" will cost, in one sentence. */
+function costLine(info: VoiceInfo | null, c: VoiceChoice, hasVoice: boolean): string {
+  if (!hasVoice) return 'Saved for this reel — the first take uses it.'
+  if (isKept(info, c)) return 'This reel already has that take with the same words — it comes back now, no credits.'
+  if (c.engine === 'free') {
+    const install = info && !info.installed ? 'Installs the free voice once (~700 MB, a few minutes), then makes' : 'Makes'
+    return `${install} a new take with ${freeName(c.freeVoice)} now — free, under a minute on your Mac. Your ElevenLabs take is kept, so switching back costs nothing.`
+  }
+  return `Makes a new ElevenLabs take — about ${credits(info?.chars ?? 0)} credits (the bar beside Zoom shows what is left).`
+}
+
+/** Title bar: "ElevenLabs ▾" / "Free · Michael ▾" → a popover to switch the open reel's voice, with the cost shown first. */
+export function VoiceEngineSwitch({
+  info,
+  hasVoice,
+  disabled,
+  onUse
+}: {
+  info: VoiceInfo | null
+  hasVoice: boolean
+  disabled?: boolean
+  onUse: (c: VoiceChoice) => void
+}): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const current: VoiceChoice = { engine: info?.engine ?? 'elevenlabs', freeVoice: info?.freeVoice ?? 'am_michael' }
+  const [pick, setPick] = useState<VoiceChoice>(current)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent): void => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const same = pick.engine === current.engine && (pick.engine === 'elevenlabs' || pick.freeVoice === current.freeVoice)
+  const needsInstall = pick.engine === 'free' && !!info && !info.installed
+  return (
+    <div ref={box} className="no-drag relative">
+      <button
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Voice engine: ${voiceLabel(current)}`}
+        title={disabled ? 'Wait for the current run to finish' : 'Who speaks this reel'}
+        disabled={disabled || !info}
+        onClick={() => {
+          setPick(current)
+          setOpen((o) => !o)
+        }}
+        className="flex h-8 items-center gap-1.5 rounded-lg border border-input bg-surface-2 px-2.5 text-xs font-medium hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <AudioLines className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="whitespace-nowrap">{current.engine === 'free' ? `Free · ${freeName(current.freeVoice)}` : 'ElevenLabs'}</span>
+        <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Voice for this reel" className="absolute right-0 top-10 z-50 flex w-[340px] flex-col gap-3 rounded-xl border border-input bg-popover p-3 shadow-2xl">
+          <div className="text-sm font-semibold">Voice for this reel</div>
+          <VoicePicker value={pick} onChange={setPick} info={info} />
+          <p className="rounded-lg bg-surface-2 px-2.5 py-2 text-[11.5px] leading-snug text-muted-foreground">
+            {same ? 'This is the voice the reel uses now.' : costLine(info, pick, hasVoice)}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={same}
+              onClick={() => {
+                setOpen(false)
+                onUse(pick)
+              }}
+            >
+              {needsInstall ? 'Install & use' : `Use ${pick.engine === 'free' ? freeName(pick.freeVoice) : 'ElevenLabs'}`}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
