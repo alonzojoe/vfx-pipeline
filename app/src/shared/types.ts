@@ -139,3 +139,8 @@ export type ElevenUsage =
 /** Claude Code plan limits (5-hour session + weekly), from the rate_limit events Claude Code prints. */
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
 export type Usage = { eleven: ElevenUsage | null; claude: ClaudeUsage | null }
+
+/** Clean up: the folders inside each reel's folder in output/ (review frames…), measured on disk. Videos never listed. */
+export type CleanupFolder = { path: string; bytes: number } // path relative to the vfx folder: output/<reel>/<folder>
+export type CleanupPlan = { reels: { name: string; folders: CleanupFolder[]; bytes: number }[]; bytes: number; folders: number }
+export type CleanupResult = { freed: number; removed: number; reels: number; skipped: string[] }
