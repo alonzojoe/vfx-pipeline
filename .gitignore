@@ -21,3 +21,9 @@ tools/real-sfx/config.json
 
 # voice enhancer A/B samples (node scripts/voice-fx.mjs <p> --samples)
 input/*/voice/samples/
+
+# free voice (scripts/setup-free-voice.sh): Python venv + Kokoro/Parakeet models, ~1 GB
+tools/free-voice/.venv/
+tools/free-voice/models/
+# kept voice takes per engine/voice/words (scripts/voice-take.mjs) — switching back reuses them
+input/*/voice/takes/
