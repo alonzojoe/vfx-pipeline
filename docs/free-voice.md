@@ -1,0 +1,56 @@
+# Free voice — ElevenLabs or a free voice on your Mac
+
+vfx Studio feature. Status: built (December 8, 2026). UI approved from the "Voice switch proposal" canvas.
+
+## Why
+
+Every ElevenLabs take costs about 1 credit per character (~650 per 40 s reel), and a re-voice costs it again. A free
+voice that runs on the Mac means drafts, tests and re-takes cost nothing. ElevenLabs stays the default because Liam is
+still the most natural voice.
+
+## What we use
+
+| Piece | What it does | License |
+|---|---|---|
+| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) | The free voice (82M-parameter TTS) | Apache-2.0 — fine for monetized videos |
+| [NVIDIA Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Word timings for captions, cards and actions (speech recognition on the take) | CC-BY-4.0 |
+
+Both run on the Mac, need no account or key, and are downloaded once (~1 GB) into `tools/free-voice/` (not in git).
+Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) (MIT).
+
+## Requirements
+
+1. **Choose per reel:** ElevenLabs (Liam) **or** Free voice (Kokoro). **ElevenLabs is the default** for every reel.
+2. **When creating a reel:** the new-reel box (where the script is pasted) has a **Voice** switch — ElevenLabs |
+   Free voice. Free voice shows six voices to pick: Michael (default), Adam, Liam, Onyx, Puck, George. The line under it
+   says the cost: "about 650 credits per take" or "runs on your Mac · no credits".
+3. **For an open reel:** the title bar's voice group gets a button in front of Warm · Clear · Raw showing the reel's
+   voice ("ElevenLabs ▾" / "Free · Michael ▾"). It opens a box to switch engine and voice; the box says what the switch
+   costs before **Use …** is pressed, then the app makes the new take.
+4. **Switching back is free:** every take is kept per engine + voice + words. Going back to a take the reel already had
+   restores it — no ElevenLabs credits, no new render of the free voice.
+5. **Same files either way:** a free take writes the same `input/<reel>/voice/script.mp3` + `script.words.json`
+   (`{text, voice, model, engine, duration, words: [{word, start, end}]}`), spelled as the script, so captions, cards,
+   actions, voice-needed, the Warm/Clear/Raw enhancer and the export work unchanged — for old and new reels alike.
+6. **No surprise credits:** a reel re-voices only when its words, engine or voice change (`voice-needed.mjs`), and the
+   app shows the cost before switching to ElevenLabs.
+7. **Install once:** if the free voice isn't installed, choosing it offers **Install free voice (~1 GB, once)**, which
+   runs `scripts/setup-free-voice.sh`. It needs Python 3.10–3.13 (`brew install python@3.12` if missing).
+8. **Stored in the script:** `script.json` → `"voice": {"engine": "elevenlabs" | "free", "freeVoice": "am_michael", …}`.
+   No `engine` = ElevenLabs. The ElevenLabs settings (`id`, `model`, …) stay so switching back works.
+
+## Plan
+
+| Step | Where | What |
+|---|---|---|
+| 1 | `docs/free-voice.md` | This page |
+| 2 | `scripts/setup-free-voice.sh`, `.gitignore` | Venv + kokoro-onnx + sherpa-onnx, models into `tools/free-voice/` |
+| 3 | `scripts/free-voice.py` | Kokoro take (sentence by sentence) + Parakeet word timings per sentence, respelled to the script |
+| 4 | `scripts/voice-needed.mjs` | `wantedVoice()`: engine + voice + model + words, shared with voice-take |
+| 5 | `scripts/voice-take.mjs` (+ test) | Makes the take with the chosen engine; keeps takes in `input/<reel>/voice/takes/` and restores them for free |
+| 6 | `hyperframes/_template/make.sh` | Uses voice-take, so `make.sh` follows the engine too |
+| 7 | app: types, `services/voiceEngine.ts` (+ test), IPC, preload | Read/set a reel's voice; is the free voice installed; `setup-voice` run |
+| 8 | app: `runner.ts` | The voice run = voice-take → voice-fx → build, for every reel |
+| 9 | app: `VoiceEngineSwitch.tsx` in the title bar | The voice button + switch box |
+| 10 | app: `Chat.tsx`, `App.tsx` | Voice switch in the new-reel box; the choice is applied before the first take; checklist names the engine |
+| 11 | READMEs, CLAUDE.md, BRAND.md | Document it |
