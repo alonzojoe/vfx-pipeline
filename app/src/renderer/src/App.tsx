@@ -9,7 +9,9 @@ import { usePlayback } from '@/hooks/usePlayback'
 import { useAudioEngine } from '@/hooks/useAudioEngine'
 import { useFps } from '@/hooks/useFps'
 import { useVoiceFx } from '@/hooks/useVoiceFx'
-import type { VoiceFx } from '../../shared/types'
+import { DEFAULT_FREE_VOICE } from '../../shared/types'
+import type { VoiceChoice, VoiceFx } from '../../shared/types'
+import { useVoiceEngine } from '@/hooks/useVoiceEngine'
 import { Preview } from '@/components/editor/Preview'
 import { useEffect, useRef, useState } from 'react'
 import { Timeline } from '@/components/editor/Timeline'
@@ -28,6 +30,8 @@ export default function App(): JSX.Element {
   useAudioEngine(project, pb.clock, pb.playing, pb.seekId)
   const { fps, setFps } = useFps()
   const { voiceFx, setVoiceFx } = useVoiceFx()
+  // who speaks the open reel (script.json "voice.engine"); re-read after every run (project reloads)
+  const engine = useVoiceEngine(vfx.current, project)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // switching reels: stop and go back to the start — the old position (and the voice scheduled from it) belongs to
   // the other reel, and may even be past this one's end
@@ -38,8 +42,11 @@ export default function App(): JSX.Element {
     pbRef.current.setTime(0)
     setSelectedId(null)
   }, [vfx.current])
-  // new reel: after the chat writes the script → preview build → ElevenLabs voice (no terminal)
+  // new reel: after the chat writes the script → preview build → voice (ElevenLabs or the free voice, no terminal)
   const pendingVoice = useRef<string | null>(null)
+  // the free voice picked but not installed yet: install it first (setup-voice run), then voice this reel
+  const installFirst = useRef(false)
+  const voiceAfterInstall = useRef<string | null>(null)
   // a timeline edit made while another run was busy: build it as soon as that run ends
   const pendingBuild = useRef<string | null>(null)
   const runs = useRuns((run) => {
@@ -49,7 +56,17 @@ export default function App(): JSX.Element {
     if (run.kind === 'render' && run.code === 0) return void runs.start('review', run.project)
     if (run.kind === 'build' && run.project === pendingVoice.current) {
       pendingVoice.current = null
+      if (run.code === 0 && installFirst.current) {
+        installFirst.current = false
+        voiceAfterInstall.current = run.project
+        return void runs.start('setup-voice', run.project)
+      }
       if (run.code === 0) return void runs.start('voice', run.project)
+    }
+    if (run.kind === 'setup-voice') {
+      const p = voiceAfterInstall.current
+      voiceAfterInstall.current = null
+      if (run.code === 0 && p) return void runs.start('voice', p)
     }
     if (pendingBuild.current) {
       const p = pendingBuild.current
@@ -95,7 +112,10 @@ export default function App(): JSX.Element {
 
   /** + New reel: create new-reel (new-reel-2…), open it and focus the chat for the script */
   const [newKey, setNewKey] = useState(0)
+  // the new reel's voice, picked in the chat composer — ElevenLabs unless Joe picks the free voice
+  const [newVoice, setNewVoice] = useState<VoiceChoice>({ engine: 'elevenlabs', freeVoice: DEFAULT_FREE_VOICE })
   const newReel = useStable(async (): Promise<void> => {
+    setNewVoice({ engine: 'elevenlabs', freeVoice: DEFAULT_FREE_VOICE })
     const name = await window.api.createProject()
     await vfx.loadProjects()
     vfx.setCurrent(name)
@@ -128,6 +148,9 @@ export default function App(): JSX.Element {
     }
     const p = await window.api.getProject(name)
     if (!p.lines.length || runs.active) return
+    // the composer's voice choice goes into script.json right before the first take (the chat may have rewritten it)
+    const v = await window.api.setVoice(name, newVoice).catch(() => null)
+    installFirst.current = !p.hasVoice && newVoice.engine === 'free' && !!v && !v.installed
     pendingVoice.current = p.hasVoice ? null : name
     runs.start('build', name)
   })
@@ -154,6 +177,25 @@ export default function App(): JSX.Element {
   const onVoiceFx = useStable(async (fx: VoiceFx): Promise<void> => {
     await setVoiceFx(fx)
     if (vfx.current && project?.hasVoice && !runs.active) runs.start('enhance', vfx.current)
+  })
+  // switching the open reel's voice: saved in script.json, then a voice run makes the take (or brings a kept one back);
+  // the free voice installs itself first when it isn't on this Mac yet
+  const onVoiceEngine = useStable(async (c: VoiceChoice): Promise<void> => {
+    const name = vfx.current
+    if (!name || runs.active) return
+    const i = await engine.save(c)
+    if (summary?.draft) setNewVoice(c) // a draft: the composer shows the same choice
+    if (!i || summary?.draft || !project?.lines.length) return
+    if (c.engine === 'free' && !i.installed) {
+      voiceAfterInstall.current = name
+      return void runs.start('setup-voice', name)
+    }
+    runs.start('voice', name)
+  })
+  // the composer's picker on a draft: kept for the first take and saved in the draft's script.json right away
+  const onNewVoice = useStable((c: VoiceChoice): void => {
+    setNewVoice(c)
+    void engine.save(c).catch(() => {})
   })
   const onReview = useStable(() => vfx.current && runs.start('review', vfx.current))
   const onExport = useStable(() => vfx.current && runs.start('render', vfx.current))
@@ -218,6 +260,8 @@ export default function App(): JSX.Element {
           onFps={setFps}
           voiceFx={voiceFx}
           onVoiceFx={onVoiceFx}
+          voice={engine.info}
+          onVoiceEngine={onVoiceEngine}
         />
         <div className="flex min-h-0 flex-1">
           <MediaBin project={vfx.current} media={vfx.media} onImported={vfx.reload} onNew={newReel} />
@@ -231,6 +275,9 @@ export default function App(): JSX.Element {
                 available={!!info?.claudeAvailable}
                 draft={!!summary?.draft}
                 voice={voice}
+                voiceChoice={newVoice}
+                voiceInfo={engine.info}
+                onVoiceChoice={onNewVoice}
                 preview={preview}
                 onRenamed={onRenamed}
                 onDone={onChatDone}
