@@ -23,7 +23,7 @@ tools/real-sfx/config.json
 input/*/voice/samples/
 
 # free voice (scripts/setup-free-voice.sh): Python venv + Kokoro/Parakeet models, ~1 GB
-tools/free-voice/.venv/
-tools/free-voice/models/
+tools/free-voice/.venv
+tools/free-voice/models
 # kept voice takes per engine/voice/words (scripts/voice-take.mjs) — switching back reuses them
 input/*/voice/takes/
