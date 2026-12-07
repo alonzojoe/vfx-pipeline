@@ -1,11 +1,12 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ClipboardCheck, Download, Folder, Plus, Trash2 } from 'lucide-react'
-import type { CleanupPlan, Fps, ProjectSummary, ReelDeletePlan, VoiceFx } from '../../../../shared/types'
+import type { CleanupPlan, Fps, ProjectSummary, ReelDeletePlan, VoiceChoice, VoiceFx, VoiceInfo } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ThemeSwitch } from './ThemeSwitch'
 import { FpsSwitch } from './FpsSwitch'
 import { VoiceFxSwitch } from './VoiceFxSwitch'
+import { VoiceEngineSwitch } from './VoiceEngine'
 import { DeleteDialog } from './DeleteDialog'
 import { formatBytes } from '@/lib/bytes'
 
@@ -28,6 +29,9 @@ type Props = {
   /** voice enhancer preset (Warm by default) */
   voiceFx: VoiceFx
   onVoiceFx: (fx: VoiceFx) => void
+  /** who speaks the open reel: ElevenLabs (default) or the free voice */
+  voice: VoiceInfo | null
+  onVoiceEngine: (c: VoiceChoice) => void
 }
 
 function Stage({ label, state }: { label: string; state: StageState }): JSX.Element {
@@ -198,7 +202,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
   )
 }
 
-export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx }: Props): JSX.Element {
+export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine }: Props): JSX.Element {
   const ready = !!project && !project.draft
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
@@ -223,7 +227,10 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
       </div>
 
       <ThemeSwitch />
-      <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
+      <div className="flex items-center gap-1.5" aria-label="Voice">
+        <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} />
+        <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
+      </div>
 
       <Button variant="outline" className="no-drag" onClick={onReview} disabled={!ready || !!busy}>
         <ClipboardCheck />

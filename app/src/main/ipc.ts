@@ -1,7 +1,7 @@
 import { BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
-import type { AppInfo, Fps, Overrides, RunKind, ThemeSource, Usage, VoiceFx } from '../shared/types'
+import type { AppInfo, Fps, Overrides, RunKind, ThemeSource, Usage, VoiceEngine, VoiceFx } from '../shared/types'
 import { importFiles, mediaLibrary } from './services/media'
 import { readOverrides, writeOverrides } from './services/overrides'
 import { inside, projectName } from './services/paths'
@@ -9,9 +9,10 @@ import { createProject, getProject, gitBranch, listProjects, setLineReaction } f
 import { getFps, getRoot, getTheme, setFps, setRoot, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { hasClaude } from './services/shell'
-import { startRun, stopRun } from './services/runner'
+import { RUN_KINDS, startRun, stopRun } from './services/runner'
 import { sendChat, stopChat } from './services/chat'
 import { getVoiceFx, setVoiceFx } from './services/voiceFx'
+import { getVoiceInfo, setVoiceChoice } from './services/voiceEngine'
 import { checkOriginality } from './services/originality'
 import { getUsage, onUsage, pingClaude, refreshEleven } from './services/usageStore'
 import { deleteReel, runCleanup, scanCleanup, scanReel } from './services/cleanup'
@@ -55,7 +56,6 @@ const revealable = (rel: string): string => {
   return inside(need(), rel)
 }
 
-const RUN_KINDS: RunKind[] = ['make', 'voice', 'build', 'render', 'review']
 const THEMES: ThemeSource[] = ['system', 'light', 'dark']
 
 /**
@@ -89,6 +89,9 @@ export function registerIpc(win: () => BrowserWindow | null): void {
   ipcMain.handle('fps:set', (_e, fps: Fps) => setFps(fps))
   ipcMain.handle('voicefx:get', () => getVoiceFx(need()))
   ipcMain.handle('voicefx:set', (_e, fx: VoiceFx) => setVoiceFx(need(), fx))
+  // the reel's voice engine (script.json "voice.engine"): ElevenLabs or the free voice
+  ipcMain.handle('voice:get', (_e, p: string) => getVoiceInfo(need(), projectName(p)))
+  ipcMain.handle('voice:set', (_e, p: string, c: { engine: VoiceEngine; freeVoice?: string }) => setVoiceChoice(need(), projectName(p), c))
 
   // Usage bars: ElevenLabs credits + Claude plan limits. Only numbers cross IPC — never the ElevenLabs key.
   ipcMain.handle('usage:get', () => getUsage())

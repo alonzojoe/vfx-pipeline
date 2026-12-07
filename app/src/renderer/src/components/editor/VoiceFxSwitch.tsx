@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 const OPTIONS: { value: VoiceFx; label: string; about: string }[] = [
   { value: 'warm', label: 'Warm', about: 'Natural warmth — fuller, smooth, friendly (default)' },
   { value: 'clear', label: 'Clear', about: 'Natural clarity — crisp words, tone untouched' },
-  { value: 'off', label: 'Raw', about: 'The ElevenLabs voice as it comes' }
+  { value: 'off', label: 'Raw', about: 'The voice as it comes (ElevenLabs or free)' }
 ]
 
 /** Voice enhancer preset for every reel — saved in brand.json; changing it re-processes the open reel for free. */

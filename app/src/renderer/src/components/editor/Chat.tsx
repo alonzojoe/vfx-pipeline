@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Check, Loader2, Plus, Sparkles, Square, Wrench } from 'lucide-react'
-import type { ChatEvent, Originality } from '../../../../shared/types'
+import type { ChatEvent, Originality, VoiceChoice, VoiceInfo } from '../../../../shared/types'
+import { VoicePicker, voiceLabel } from './VoiceEngine'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
@@ -23,8 +24,12 @@ type Props = {
   available: boolean
   /** the open reel is a "+ New reel" draft waiting for a script */
   draft: boolean
-  /** ElevenLabs voice run for the open reel (the app starts it after the script is in) */
+  /** voice run for the open reel (the app starts it after the script is in) */
   voice: VoiceState
+  /** the new reel's voice engine, picked under the composer (ElevenLabs by default) */
+  voiceChoice: VoiceChoice
+  voiceInfo: VoiceInfo | null
+  onVoiceChoice: (c: VoiceChoice) => void
   /** the app's preview build right after the script is in */
   preview: VoiceState
   onRenamed: (to: string) => void
@@ -56,12 +61,15 @@ function OriginalityNote({ o }: { o: Originality }): JSX.Element | null {
 function BuildChecklist({
   b,
   voice,
+  voiceName,
   preview,
   orig,
   onStop
 }: {
   b: Build
   voice: VoiceState
+  /** "ElevenLabs" / "free (Michael)" */
+  voiceName: string
   preview: VoiceState
   /** undefined = not checked yet, null = couldn't check */
   orig: Originality | null | undefined
@@ -73,7 +81,7 @@ function BuildChecklist({
     [b.renamed ? `Named ${b.renamed}` : 'Naming the reel from your topic', !!b.renamed, live && !b.renamed],
     ['Script + cards → two comparisons, facts, tip, CTA', b.script, live && !!b.renamed && !b.script],
     ['Preview built', preview === 'done', live && b.done && preview === 'doing'],
-    ['Voice — ElevenLabs', voice === 'done', live && b.done && voice === 'doing'],
+    [`Voice — ${voiceName}`, voice === 'done', live && b.done && voice === 'doing'],
     ['Timeline synced to the voice', voice === 'done', false],
     [
       orig === undefined || orig === null ? 'Originality — YouTube rules' : orig.pass ? 'Original — passes YouTube\'s repetitive-content rules' : 'Not original enough yet',
@@ -114,7 +122,7 @@ function BuildChecklist({
   )
 }
 
-export const Chat = memo(function Chat({ project, available, draft, voice, preview, onRenamed, onDone, onStop, newKey }: Props): JSX.Element {
+export const Chat = memo(function Chat({ project, available, draft, voice, voiceChoice, voiceInfo, onVoiceChoice, preview, onRenamed, onDone, onStop, newKey }: Props): JSX.Element {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -227,7 +235,7 @@ export const Chat = memo(function Chat({ project, available, draft, voice, previ
                 <div className="font-semibold">Created {project} · paste your script</div>
                 <p className="text-foreground">
                   Paste it like you always do (with the [0–3s] parts, or just the lines). I'll name the reel from the topic, keep your words, make two
-                  comparisons with fact cards, pick stickers and sounds — then the app makes the voice with ElevenLabs and builds the timeline.
+                  comparisons with fact cards, pick stickers and sounds — then the app makes the voice (ElevenLabs, or the free voice — pick it below) and builds the timeline.
                 </p>
                 <p className="text-xs text-muted-foreground">No script yet? Type a topic, e.g. "revenue vs profit", and I'll write one in your style.</p>
               </div>
@@ -290,6 +298,7 @@ export const Chat = memo(function Chat({ project, available, draft, voice, previ
             <BuildChecklist
               b={build}
               voice={voice}
+              voiceName={voiceLabel(voiceChoice)}
               preview={preview}
               orig={orig}
               onStop={() => {
@@ -324,6 +333,11 @@ export const Chat = memo(function Chat({ project, available, draft, voice, previ
             placeholder={draft ? 'Paste your script here…' : 'Paste a new script, or ask for a change…'}
             className="min-h-0 resize-none border-0 p-1 shadow-none focus-visible:ring-0"
           />
+          {draft && !build && (
+            <div className="mt-2 border-t border-dashed border-input px-1 pt-2.5">
+              <VoicePicker value={voiceChoice} onChange={onVoiceChoice} info={voiceInfo} />
+            </div>
+          )}
           <div className="mt-1.5 flex items-center gap-1.5">
             <Button
               variant="outline"

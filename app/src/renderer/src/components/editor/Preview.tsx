@@ -147,7 +147,7 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
           >
             <div className="text-[15px] font-semibold">Your reel appears here</div>
             <ol className="flex flex-col gap-3 text-left text-sm text-foreground">
-              {['Paste your script in the chat', 'I build the cards + ElevenLabs voice', 'Tweak on the timeline, export'].map((t, i) => (
+              {['Paste your script in the chat', 'I build the cards + the voice', 'Tweak on the timeline, export'].map((t, i) => (
                 <li key={t} className="flex items-center gap-2.5">
                   <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold', i === 0 ? 'bg-primary text-white' : 'bg-secondary')}>
                     {i + 1}
