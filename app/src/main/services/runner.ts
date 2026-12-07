@@ -21,6 +21,9 @@ const COMMANDS: Record<RunKind, (p: string) => string> = {
   review: (p) => `./scripts/review.sh ${q(p)}`
 }
 
+/** Every run the window may start — taken from COMMANDS, so a new kind can't be forgotten in the IPC check. */
+export const RUN_KINDS = Object.keys(COMMANDS) as RunKind[]
+
 const runs = new Map<string, ChildProcess>()
 let n = 0
 

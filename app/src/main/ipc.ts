@@ -9,7 +9,7 @@ import { createProject, getProject, gitBranch, listProjects, setLineReaction } f
 import { getFps, getRoot, getTheme, setFps, setRoot, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { hasClaude } from './services/shell'
-import { startRun, stopRun } from './services/runner'
+import { RUN_KINDS, startRun, stopRun } from './services/runner'
 import { sendChat, stopChat } from './services/chat'
 import { getVoiceFx, setVoiceFx } from './services/voiceFx'
 import { checkOriginality } from './services/originality'
@@ -55,7 +55,6 @@ const revealable = (rel: string): string => {
   return inside(need(), rel)
 }
 
-const RUN_KINDS: RunKind[] = ['make', 'voice', 'build', 'render', 'review']
 const THEMES: ThemeSource[] = ['system', 'light', 'dark']
 
 /**
