@@ -1,11 +1,13 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ChevronDown, ClipboardCheck, Download, Folder, Plus } from 'lucide-react'
-import type { Fps, ProjectSummary, VoiceFx } from '../../../../shared/types'
+import { ChevronDown, ClipboardCheck, Download, Folder, Plus, Trash2 } from 'lucide-react'
+import type { CleanupPlan, Fps, ProjectSummary, VoiceFx } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ThemeSwitch } from './ThemeSwitch'
 import { FpsSwitch } from './FpsSwitch'
 import { VoiceFxSwitch } from './VoiceFxSwitch'
+import { CleanupDialog } from './CleanupDialog'
+import { formatBytes } from '@/lib/bytes'
 
 export type StageState = 'done' | 'doing' | 'todo'
 export type Stages = { script: StageState; voice: StageState; build: StageState; render: StageState }
@@ -49,9 +51,23 @@ function Stage({ label, state }: { label: string; state: StageState }): JSX.Elem
 
 const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
 
-/** Reel picker: every reel in hyperframes/, with "+ New reel" on top. */
-function ReelPicker({ project, projects, onProject, onNew }: Pick<Props, 'project' | 'projects' | 'onProject' | 'onNew'>): JSX.Element {
+/** Reel picker: every reel in hyperframes/, with "+ New reel" on top and Clean up (docs/cleanup.md) under the list. */
+function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew'>): JSX.Element {
   const [open, setOpen] = useState(false)
+  // what Clean up would free right now: measured each time the picker opens
+  const [cleanup, setCleanup] = useState<CleanupPlan | null>(null)
+  const [confirm, setConfirm] = useState<CleanupPlan | null>(null)
+  useEffect(() => {
+    if (!open) return
+    let live = true
+    window.api
+      .scanCleanup()
+      .then((p) => live && setCleanup(p))
+      .catch(() => live && setCleanup(null))
+    return () => {
+      live = false
+    }
+  }, [open])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -109,7 +125,32 @@ function ReelPicker({ project, projects, onProject, onNew }: Pick<Props, 'projec
               </button>
             ))}
           </div>
+          <div className="mt-1 border-t border-border pt-1.5">
+            <button
+              disabled={!!busy || !cleanup}
+              title={busy ? 'Wait for the current run to finish' : 'Empty the folders next to each reel’s video (review frames)'}
+              onClick={() => {
+                if (!cleanup) return
+                setOpen(false)
+                setConfirm(cleanup)
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <span className="flex-1">Clean up</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{cleanup ? (cleanup.bytes ? formatBytes(cleanup.bytes) : 'nothing to free') : 'measuring…'}</span>
+            </button>
+          </div>
         </div>
+      )}
+      {confirm && (
+        <CleanupDialog
+          plan={confirm}
+          onClose={() => {
+            setConfirm(null)
+            setCleanup(null)
+          }}
+        />
       )}
     </div>
   )
@@ -128,7 +169,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
         <span className="whitespace-nowrap font-semibold tracking-tight">vfx Studio</span>
       </div>
 
-      <ReelPicker project={project} projects={projects} onProject={onProject} onNew={onNew} />
+      <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} />
 
       <div className="flex-1" />
 
