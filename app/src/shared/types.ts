@@ -91,7 +91,7 @@ export type AddedClip = {
   h?: number
 }
 
-export type RunKind = 'make' | 'voice' | 'enhance' | 'review' | 'build' | 'render'
+export type RunKind = 'make' | 'voice' | 'enhance' | 'review' | 'build' | 'render' | 'setup-voice'
 
 /** scripts/originality.mjs --json: YouTube's repetitive / mass-produced content rules for one reel */
 export type Originality = {
@@ -103,6 +103,25 @@ export type Originality = {
 
 /** Voice enhancer preset (scripts/voice-fx.mjs): the channel's sound on top of the ElevenLabs voice */
 export type VoiceFx = 'warm' | 'clear' | 'off'
+
+/** Who speaks the reel (script.json "voice.engine"): ElevenLabs (default, credits) or the free voice on the Mac */
+export type VoiceEngine = 'elevenlabs' | 'free'
+/** The free voice's men voices offered in the app (Kokoro ids, scripts/free-voice.py) */
+export const FREE_VOICES = [
+  { id: 'am_michael', name: 'Michael', about: 'US · calm' },
+  { id: 'am_adam', name: 'Adam', about: 'US · deep' },
+  { id: 'am_liam', name: 'Liam', about: 'US · bright' },
+  { id: 'am_onyx', name: 'Onyx', about: 'US · low' },
+  { id: 'am_puck', name: 'Puck', about: 'US · fast' },
+  { id: 'bm_george', name: 'George', about: 'UK' }
+] as const
+export type FreeVoiceId = (typeof FREE_VOICES)[number]['id']
+export const DEFAULT_FREE_VOICE: FreeVoiceId = 'am_michael'
+export type VoiceChoice = { engine: VoiceEngine; freeVoice: FreeVoiceId }
+/** A reel's voice: its choice, whether the free voice is installed, which takes are kept for the current words
+ * ("elevenlabs" or "free:<id>") — switching to one of those costs nothing — the ElevenLabs voice's name, and how many
+ * characters the current words have (ElevenLabs charges about one credit per character). */
+export type VoiceInfo = VoiceChoice & { installed: boolean; kept: string[]; elevenName: string; chars: number }
 
 export type RunEvent =
   | { runId: string; type: 'start'; kind: RunKind; project: string; command: string }

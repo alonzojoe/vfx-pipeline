@@ -12,4 +12,5 @@ New reel from: $ARGUMENTS
    `.claude/agents/script-writer.md`): 2 comparisons, a real example each, one Joe line, CTA; the 4 cards go in its
    `cards` (checked facts). Run `node hyperframes/<name>/build.mjs`, add the TOPICS.md row.
 4. Voice: in the app it's automatic; from the terminal run `./hyperframes/<name>/make.sh` on the Mac
-   (ElevenLabs → synced build → render), then `./scripts/review.sh <name>`.
+   (the script.json voice engine — ElevenLabs by default, or the free voice — → synced build → render), then
+   `./scripts/review.sh <name>`. Keep script.json `"voice"` as it is unless Joe asks for the other engine.

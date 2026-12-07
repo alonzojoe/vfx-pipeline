@@ -24,6 +24,13 @@ Reels are 1080x1920 (9:16) by default.
 - `./scripts/preview.sh <name> [hf|remotion]`, `./scripts/render.sh <name> [hf|remotion|both] [engine args]`, `./scripts/check.sh <name>`
 - Frame rate: 30 fps by default; `FPS=60 ./scripts/render.sh <name>` (or `FPS=60 ./make.sh`) renders 60. The app's 30/60 switch next to Export sets it.
 - Voiceover: `./scripts/voice.sh <project|general> "text" [--name x] [--voice id] [--model id]` → `input/<project>/voice/<name>.mp3` + `<name>.words.json` (word timings for captions). Key and defaults in `.env` (never print or commit it).
+- **Free voice** (per reel, ElevenLabs stays the default): `script.json` `"voice": {"engine": "free", "freeVoice":
+  "am_michael"}` (Michael · Adam · Liam · Onyx · Puck · George) → Kokoro v1.0 speaks it on the Mac and Parakeet TDT
+  0.6B v2 times the words (`scripts/free-voice.py`), same `script.mp3` + `script.words.json` (`"engine": "free"`), no
+  credits. Install once: `./scripts/setup-free-voice.sh` (Python 3.10–3.13, ~700 MB → `tools/free-voice/`, ignored).
+  `node scripts/voice-take.mjs <p> [--force]` makes the take for the chosen engine (make.sh and the app's voice run
+  use it); every take is kept in `input/<p>/voice/takes/<key>/`, so switching engine/voice back is free. vfx Studio:
+  voice picker under the chat box (new reel) and the title-bar voice button (open reel). See `docs/free-voice.md`.
 - Voice enhancer: `node scripts/voice-fx.mjs <project>` (make.sh runs it after every voice) — preset from brand.json
   `voiceFx` or script.json `voice.fx` (`clear | warm | off`, `--list`; natural EQ + light compression, no pitch/echo). Raw take kept as `script.raw.mp3`,
   `script.fx.json` = preset applied; same length + level as the raw take. `--samples` → every preset in
@@ -31,7 +38,7 @@ Reels are 1080x1920 (9:16) by default.
   vfx Studio's title-bar **Voice** picker (Warm · Clear · Raw) writes the same brand.json key and re-applies it to the
   open reel (`enhance` run).
 - New voice only when the words change: `node scripts/voice-needed.mjs <p>` (exit 0 = re-voice) compares the text
-  build.mjs voices ("auto" CTA resolved) and the voice/model with the last take's `script.words.json`. vfx Studio and
+  build.mjs voices ("auto" CTA resolved) and the engine/voice/model with the last take's `script.words.json`. vfx Studio and
   `make.sh` use it, so card, colour, sticker, timing and sound edits only rebuild — no ElevenLabs credits. Once voiced,
   the auto CTA keeps the line the voice says (a newer TOPICS.md row can't change it).
 - FFmpeg helpers: `probe, trim, to-reel, concat, add-music, extract-audio, compress` in `scripts/`.

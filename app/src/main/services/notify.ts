@@ -27,7 +27,10 @@ export function notifyRunEnd(win: BrowserWindow, root: string, kind: RunKind, pr
   }
   if (kind === 'voice') {
     title = ok ? 'Reel ready to watch' : 'Voice failed'
-    body = ok ? `${project}: voice and preview are ready — press play.` : `${project}: the ElevenLabs voice could not be made. Open the app for the log.`
+    body = ok ? `${project}: voice and preview are ready — press play.` : `${project}: the voice could not be made. Open the app for the log.`
+  } else if (kind === 'setup-voice') {
+    title = ok ? 'Free voice installed' : 'Free voice install failed'
+    body = ok ? 'Kokoro and Parakeet are ready — reels can use the free voice now.' : 'The free voice could not be installed. Open the app for the log.'
   } else if (kind === 'render' || kind === 'make') {
     const video = ok ? finalVideo(root, project) : null
     title = ok ? 'Export finished' : 'Export failed'

@@ -1,12 +1,12 @@
 # vfx — code-based video editor
 
 A code-based pipeline for short explainer reels: 30–40 seconds, two quick comparisons each, written as code, voiced
-with ElevenLabs and rendered to MP4.
+with ElevenLabs (or the free voice on your Mac) and rendered to MP4.
 Two rendering engines + GSAP for motion + FFmpeg for the heavy lifting, plus **vfx Studio**, a Mac app to make
 reels without the terminal. Everything is per project, and reels are 1080×1920 (9:16) by default.
 
 **What a reel is:** paste a topic or a script → `script.json` (lines, cards, Joe's reaction stickers, actions, tip, CTA)
-→ `build.mjs` syncs every caption and animation to the ElevenLabs word timings → HyperFrames renders →
+→ `build.mjs` syncs every caption and animation to the voice's word timings → HyperFrames renders →
 `<project>-final_edit.mp4` (or `-final-edit.mp4`), full HD at ~5.5 MB, reviewed against `REVIEW.md` before posting.
 Brand rules (fonts, colors, layout, sound, CTA) live in `BRAND.md`; every topic is logged in `TOPICS.md`.
 
@@ -65,6 +65,9 @@ A CapCut-style editor on top of this pipeline — no Terminal needed:
 - **+ New reel → paste a topic or a script** in the chat: it picks the two comparisons (skipping anything already in
   `TOPICS.md`), writes the reel, names it, builds the cards and makes the ElevenLabs voice. Ask for revisions in the
   same chat. A reel without a voice gets one as soon as you open it.
+- **Who speaks** — ElevenLabs (default) or the **free voice** (Kokoro on your Mac, captions timed by Parakeet, no
+  credits): pick it under the chat box for a new reel, or with the voice button in the title bar for the open reel.
+  Every take is kept, so switching back costs nothing. See `docs/free-voice.md`.
 - **Media bin** (stickers, 1,194 SFX, backgrounds, your files), **frame-accurate preview** with voice + SFX in sync
   (full screen, Esc to exit), **timeline** you can drag clips on (snaps to words).
 - **Voice** picker in the title bar: **Warm** (default), **Clear** or **Raw** — switches the voice sound for every reel
@@ -138,6 +141,26 @@ Paste your API key into `.env` (`ELEVENLABS_API_KEY=…`) once. Optionally set a
 ```
 
 Every clip also gets a `<name>.words.json` with per-word start/end times, ready for synced captions. The script prints the `<audio>` / `<Audio>` line to paste into your edit.
+
+## Free voice (Kokoro + Parakeet, no credits)
+
+A reel can be voiced on your Mac instead of ElevenLabs — free, offline, under a minute. Install once (~700 MB, needs
+Python 3.10–3.13 — `brew install python@3.12`):
+
+```bash
+./scripts/setup-free-voice.sh            # Kokoro v1.0 (Apache-2.0) + Parakeet TDT 0.6B v2 (CC-BY-4.0) → tools/free-voice/
+```
+
+Then set it per reel in `script.json` (or with the app's voice button):
+
+```json
+"voice": { "engine": "free", "freeVoice": "am_michael", … }
+```
+
+`node scripts/voice-take.mjs <reel>` (what `make.sh` and the app run) makes the take: Kokoro speaks it, Parakeet times
+every word, and it writes the same `script.mp3` + `script.words.json` as ElevenLabs. No `engine` = ElevenLabs. Every
+take is kept in `input/<reel>/voice/takes/`, so switching engine or voice back brings the old take back for free.
+Voices: Michael, Adam, Liam, Onyx, Puck (US), George (UK). Details: `docs/free-voice.md`.
 
 ## FFmpeg helpers (no browser, fastest)
 
