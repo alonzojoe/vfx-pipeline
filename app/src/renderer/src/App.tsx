@@ -74,7 +74,7 @@ export default function App(): JSX.Element {
       runs.start('build', p)
     }
   })
-  // opening a reel: no voice yet (script written outside the chat, or the voice step failed) → make it with ElevenLabs
+  // opening a reel: no voice yet (script written outside the chat, or the voice step failed) → make it with its engine
   // (make.sh --no-render also builds); preview out of date (voice re-made but never built in) → build it once
   const checked = useRef(new Set<string>())
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function App(): JSX.Element {
     await vfx.loadProjects()
     vfx.setCurrent(to)
   })
-  // when the script is in and there's no voice yet, make it with ElevenLabs (make.sh --no-render) — no terminal
+  // when the script is in and there's no voice yet, make it with the picked engine — no terminal
   const onChatDone = useStable(async (ok: boolean, newReel: boolean, edited: boolean): Promise<void> => {
     const name = currentRef.current
     await vfx.loadProjects()
