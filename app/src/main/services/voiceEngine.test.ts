@@ -15,19 +15,22 @@ const script = (): { voice: Record<string, unknown>; lines: unknown[] } => JSON.
 try {
   put('hyperframes/lake/script.json', { voice: { id: 'liam', model: 'm2', speed: 1.08 }, lines: [{ text: 'This is a lake.' }] })
   // no engine = ElevenLabs, Michael is the free default, nothing installed or kept yet
-  assert.deepEqual(getVoiceInfo(root, 'lake'), { engine: 'elevenlabs', freeVoice: 'am_michael', installed: false, kept: [] })
+  assert.deepEqual(getVoiceInfo(root, 'lake'), { engine: 'elevenlabs', freeVoice: 'am_michael', installed: false, kept: [], elevenName: 'ElevenLabs voice', chars: 0 })
 
   // an ElevenLabs take with today's words, plus a kept free Adam take of the same words and an old one of other words
   put('input/lake/voice/script.words.json', { voice: 'liam', model: 'm2', text: 'This is a lake.' })
   put('input/lake/voice/takes/a1/script.words.json', { engine: 'free', voice: 'am_adam', text: 'This  is a lake.' })
   put('input/lake/voice/takes/b2/script.words.json', { engine: 'free', voice: 'am_puck', text: 'This is a pond.' })
   assert.deepEqual(getVoiceInfo(root, 'lake').kept.sort(), ['elevenlabs', 'free:am_adam'])
+  assert.equal(getVoiceInfo(root, 'lake').chars, 15)
 
   // switching keeps every other voice setting and the lines
   const info = setVoiceChoice(root, 'lake', { engine: 'free', freeVoice: 'am_onyx' })
   assert.equal(info.engine, 'free')
   assert.equal(info.freeVoice, 'am_onyx')
   assert.deepEqual(script().voice, { id: 'liam', model: 'm2', speed: 1.08, engine: 'free', freeVoice: 'am_onyx' })
+  put('hyperframes/lake/script.json', { ...script(), voice: { ...script().voice, name: 'Liam (ElevenLabs default — young)' } })
+  assert.equal(getVoiceInfo(root, 'lake').elevenName, 'Liam')
   assert.equal(script().lines.length, 1)
   // back to ElevenLabs remembers the free voice for next time
   assert.deepEqual(setVoiceChoice(root, 'lake', { engine: 'elevenlabs' }).freeVoice, 'am_onyx')

@@ -118,9 +118,10 @@ export const FREE_VOICES = [
 export type FreeVoiceId = (typeof FREE_VOICES)[number]['id']
 export const DEFAULT_FREE_VOICE: FreeVoiceId = 'am_michael'
 export type VoiceChoice = { engine: VoiceEngine; freeVoice: FreeVoiceId }
-/** A reel's voice: its choice, whether the free voice is installed, and which takes are kept for the current words
- * ("elevenlabs" or "free:<id>") — switching to one of those costs nothing. */
-export type VoiceInfo = VoiceChoice & { installed: boolean; kept: string[] }
+/** A reel's voice: its choice, whether the free voice is installed, which takes are kept for the current words
+ * ("elevenlabs" or "free:<id>") — switching to one of those costs nothing — the ElevenLabs voice's name, and how many
+ * characters the current words have (ElevenLabs charges about one credit per character). */
+export type VoiceInfo = VoiceChoice & { installed: boolean; kept: string[]; elevenName: string; chars: number }
 
 export type RunEvent =
   | { runId: string; type: 'start'; kind: RunKind; project: string; command: string }
