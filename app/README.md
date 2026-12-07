@@ -13,11 +13,12 @@ The Mac app for the reel pipeline: a CapCut-style editor on top of `hyperframes/
 | **Timeline** (bottom) | Captions, Cards, Avatar, FX, Media, Voice (waveform), SFX, Background. Click/drag the ruler to scrub, drag clips to move them (snaps to words), drop media to add it, ⌫ removes media you added, zoom slider. |
 | **Inspector** (right) | Start/duration of the selected clip, position + volume of added media, and a sticker picker that swaps the reaction for that script line. |
 | **Chat** (right) | Claude Code running in the vfx folder (`claude -p`, your own login — no API key). Paste a topic or a script for a new reel (always two comparisons — see BRAND.md §2), ask for changes, "review this reel". It follows CLAUDE.md, BRAND.md, REVIEW.md and `.claude/`. |
-| **+ New reel** (title bar, media bin tile, reel picker) | Creates and opens `new-reel` right away (drop files into it), then you paste a topic or a script in the chat: Claude picks the two comparisons, renames the reel, writes the script + cards (builder and voice/sound settings from `hyperframes/_template/`), the app builds the preview and makes the **ElevenLabs voice by itself** — no Terminal. Opening any reel that has a script but no voice makes the voice too. The checklist ends with the **originality check** (YouTube's repetitive / mass-produced rules): what would block the export (✗) and what's too close to earlier reels (!). Put your own take in the paste as "My take: …" so the reel carries your real perspective. The new-reel checklist has a **Stop** button while it works (stops the chat and the preview/voice run). |
+| **+ New reel** (title bar, media bin tile, reel picker) | Creates and opens `new-reel` right away (drop files into it), then you paste a topic or a script in the chat: Claude picks the two comparisons, renames the reel, writes the script + cards (builder and voice/sound settings from `hyperframes/_template/`), the app builds the preview and makes the **voice by itself** (ElevenLabs by default, or the **free voice** picked under the chat box — Michael, Adam, Liam, Onyx, Puck or George) — no Terminal. Opening any reel that has a script but no voice makes the voice too. The checklist ends with the **originality check** (YouTube's repetitive / mass-produced rules): what would block the export (✗) and what's too close to earlier reels (!). Put your own take in the paste as "My take: …" so the reel carries your real perspective. The new-reel checklist has a **Stop** button while it works (stops the chat and the preview/voice run). |
 | **Reel picker** (title bar) | Every reel with its state (draft / no voice / voice ready / FINAL); switch between them. |
 | **Export / Review** (title bar) | Export renders `<p>-final_edit.mp4` or `<p>-final-edit.mp4` (random name, small H.264, same 1080×1920) at the **30 / 60 fps** chosen beside it (saved; `FPS=` for `render.sh`) and then runs `scripts/review.sh <p>`; Review runs the review alone. Export shows a **progress bar** with the stage; every run's log sits behind "Show details" (opens by itself if a run fails). A macOS notification says when a reel is **ready to watch** (voice + preview done) and when an **export is finished** (click → the video in Finder), or if either failed. |
-| **Voice** (title bar) | Warm · Clear · Raw — the voice enhancer preset for every reel (Warm by default), saved in `input/general/brand/brand.json` so the CLI pipeline uses the same one. Picking another re-processes the open reel's kept ElevenLabs take right away and rebuilds (free, no voice credits). |
-| **Rebuilds after a chat edit** | The app re-voices with ElevenLabs only when the spoken words or the voice changed (`scripts/voice-needed.mjs`). Card, colour, sticker, timing and sound edits just rebuild the preview — no credits. The run log says which: "✓ voice kept … no ElevenLabs credits used" or "▸ new voice needed: the spoken words changed". |
+| **Voice** (title bar) | Warm · Clear · Raw — the voice enhancer preset for every reel (Warm by default), saved in `input/general/brand/brand.json` so the CLI pipeline uses the same one. Picking another re-processes the open reel's kept raw take right away and rebuilds (free, no voice credits). |
+| **Voice engine** (title bar, before Warm · Clear · Raw) | "ElevenLabs ▾" / "Free · Michael ▾": who speaks the open reel. The popover shows what switching costs before you press **Use …**: a new ElevenLabs take (~1 credit per character) or a free take made on the Mac in under a minute; a take the reel already has for the same words comes back for free (`input/<reel>/voice/takes/`). The first time, **Install & use** installs the free voice (`scripts/setup-free-voice.sh`, ~700 MB). Saved in the reel's `script.json` `"voice": {"engine", "freeVoice"}` (see `docs/free-voice.md`). |
+| **Rebuilds after a chat edit** | The app makes a new voice take only when the spoken words, the engine or the voice changed (`scripts/voice-take.mjs`, which uses `scripts/voice-needed.mjs`). Card, colour, sticker, timing and sound edits just rebuild the preview — no credits. The run log says which: "✓ voice kept … no credits used" or "▸ new voice needed: the spoken words changed". |
 | **Usage bars** (timeline toolbar, beside Zoom) | Two icons with a bar each, showing what's **left**: ElevenLabs credits this billing cycle (sound-wave icon) and your Claude plan (orange spark — the 5-hour session or the week, whichever is closer to its limit). Green → amber under 25% → red under 10%; hover for the numbers, reset time and roughly how many reels of voice are left; click to check again. ElevenLabs is read with the key in `.env` from the main process (free — no credits spent; the key never reaches the window). Claude's numbers come from Claude Code's own rate-limit events: every chat updates them, and when the reading is older than 15 min the app asks with one tiny Haiku "ok" (no tools, no project files). The last readings are kept in the app's `usage.json` (userData). Needs a Claude Pro/Max login; the key needs ElevenLabs' "User: Read" access. |
 | **Clean up** (reel picker, under your reels) | Deletes every topic's whole folder in `output/` (each video + its review frames) to free space; scripts, cards and voices stay, so any reel can be exported again. A validation lists every topic folder with its size and the total first — nothing is deleted until you press **Delete · size**, and it can't be undone (no Trash). |
 | **Delete reel** (trash button beside the reel name) | Deletes the open reel completely: `hyperframes/<reel>` (script, cards), `input/<reel>` (voice, media), `output/<reel>` (video) and its Remotion edit. Same validation with sizes first; the app then opens the next reel. Both are disabled while a run is going. Details: `docs/cleanup.md`. |
@@ -53,12 +54,13 @@ npm run dev          # opens the app with hot reload
 
 The app finds the vfx folder automatically (this repo, or `~/Desktop/vfx`); otherwise it asks once.
 Chat needs Claude Code installed and signed in: `npm install -g @anthropic-ai/claude-code`, then `claude` once.
-The voice needs the ElevenLabs key in the vfx folder's `.env` (same as `MAKE-REEL.command`).
+The ElevenLabs voice needs the key in the vfx folder's `.env` (same as `MAKE-REEL.command`); the free voice needs
+`./scripts/setup-free-voice.sh` once (or **Install & use** in the app).
 
 ## New reel flow (spec 0003)
 `+ New reel` → `new-reel` (draft) → paste script → chat runs `scripts/rename-project.sh new-reel <topic>` and writes
 `script.json` + cards + the TOPICS row (`bg: auto · cta: auto`) → app runs `build.mjs` (preview) → app runs
-`make.sh --no-render` (ElevenLabs voice + synced build) and fills the TOPICS row → tweak → Export.
+the voice run (`voice-take.mjs` → `voice-fx.mjs` → `build.mjs`: the picked engine's take + synced build) and fills the TOPICS row → tweak → Export.
 The chat runs headless with only the commands in `ALLOWED` (`src/main/services/chat.ts`).
 
 ## Build the Mac app (Apple Silicon + Intel)
@@ -85,7 +87,8 @@ src/main/            Electron main process
     projects.ts      list/read projects, swap a line's reaction, git branch
     media.ts         stickers / sfx / backgrounds / project files, Finder import
     overrides.ts     overrides.json read/write
-    runner.ts        make / build / render / review via the login shell
+    runner.ts        make / voice / build / render / review / setup-voice via the login shell
+    voiceEngine.ts   a reel's voice engine (script.json), kept takes, free voice installed? (tested: npm test)
     chat.ts          Claude Code (stream-json) bridge
     usage.ts         ElevenLabs credits + Claude rate-limit parsing (tested: npm test)
     usageStore.ts    last usage readings (userData/usage.json), Claude ping, change events
@@ -95,8 +98,8 @@ src/shared/types.ts  types shared by main + renderer
 src/renderer/src/
   App.tsx            layout + wiring
   components/ui/     shadcn/ui
-  components/editor/ TitleBar, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
-  hooks/             useVfx, usePlayback, useAudioEngine, useEdits, useRuns, useUsage
+  components/editor/ TitleBar, VoiceEngine, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
+  hooks/             useVfx, usePlayback, useAudioEngine, useEdits, useRuns, useUsage, useVoiceEngine
 ```
 
 Config (all TypeScript): `electron.vite.config.ts` (Vite + PostCSS/Tailwind), `tailwind.config.ts`,

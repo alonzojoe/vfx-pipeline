@@ -51,6 +51,13 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
 | 6 | `hyperframes/_template/make.sh` | Uses voice-take, so `make.sh` follows the engine too |
 | 7 | app: types, `services/voiceEngine.ts` (+ test), IPC, preload | Read/set a reel's voice; is the free voice installed; `setup-voice` run |
 | 8 | app: `runner.ts` | The voice run = voice-take → voice-fx → build, for every reel |
-| 9 | app: `VoiceEngineSwitch.tsx` in the title bar | The voice button + switch box |
+| 9 | app: `VoiceEngine.tsx` (`VoicePicker`, `VoiceEngineSwitch`) in the title bar | The voice button + switch box |
 | 10 | app: `Chat.tsx`, `App.tsx` | Voice switch in the new-reel box; the choice is applied before the first take; checklist names the engine |
 | 11 | READMEs, CLAUDE.md, BRAND.md | Document it |
+
+## How it was checked
+- `node scripts/voice-needed.test.mjs`, `node scripts/voice-take.test.mjs`, `cd app && npm test` (voiceEngine).
+- End to end on a copy of celsius-fahrenheit-km-miles: switching to the free voice (Adam) made a 37.6 s take with all
+  101 words timed in 52 s (voice + enhancer + build) on 2 cloud cores; switching back to ElevenLabs brought the original
+  take back byte-for-byte without calling ElevenLabs, and the next run said "voice kept".
+- The free voice not installed: voice-take stops (exit 3) *before* touching the current take.
