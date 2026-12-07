@@ -14,6 +14,7 @@ import { sendChat, stopChat } from './services/chat'
 import { getVoiceFx, setVoiceFx } from './services/voiceFx'
 import { checkOriginality } from './services/originality'
 import { getUsage, onUsage, pingClaude, refreshEleven } from './services/usageStore'
+import { runCleanup, scanCleanup } from './services/cleanup'
 
 const need = (): string => {
   const r = getRoot()
@@ -115,6 +116,12 @@ export function registerIpc(win: () => BrowserWindow | null): void {
     return appInfo()
   })
   ipcMain.handle('projects:list', () => listProjects(need()))
+  // Clean up (docs/cleanup.md): what output/<reel>/*/ folders hold, then delete only the ones Joe confirmed
+  ipcMain.handle('cleanup:scan', () => scanCleanup(need()))
+  ipcMain.handle('cleanup:run', (_e, folders: unknown) => {
+    if (!Array.isArray(folders) || folders.some((f) => typeof f !== 'string')) throw new Error('Bad clean up list')
+    return runCleanup(need(), folders as string[])
+  })
   ipcMain.handle('projects:create', () => createProject(need()))
   ipcMain.handle('projects:get', (_e, name: string) => getProject(need(), projectName(name)))
   ipcMain.handle('projects:originality', (_e, name: string) => checkOriginality(need(), projectName(name)))

@@ -12,6 +12,8 @@ import type {
   RunEvent,
   RunKind,
   ThemeSource,
+  CleanupPlan,
+  CleanupResult,
   ThemeState,
   Usage,
   VoiceFx
@@ -47,6 +49,9 @@ const api = {
   getVoiceFx: (): Promise<VoiceFx> => ipcRenderer.invoke('voicefx:get'),
   setVoiceFx: (fx: VoiceFx): Promise<VoiceFx> => ipcRenderer.invoke('voicefx:set', fx),
   /** ElevenLabs credits + Claude plan limits (last readings; refresh asks the services again) */
+  /** Clean up: measure the folders inside each reel's output folder, then empty the confirmed ones */
+  scanCleanup: (): Promise<CleanupPlan> => ipcRenderer.invoke('cleanup:scan'),
+  runCleanup: (folders: string[]): Promise<CleanupResult> => ipcRenderer.invoke('cleanup:run', folders),
   getUsage: (): Promise<Usage> => ipcRenderer.invoke('usage:get'),
   refreshUsage: (which: 'eleven' | 'claude'): Promise<Usage> => ipcRenderer.invoke('usage:refresh', which),
   onUsage: (cb: (u: Usage) => void): (() => void) => on('usage:changed', cb),
