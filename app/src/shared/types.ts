@@ -140,7 +140,9 @@ export type ElevenUsage =
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
 export type Usage = { eleven: ElevenUsage | null; claude: ClaudeUsage | null }
 
-/** Clean up: the folders inside each reel's folder in output/ (review frames…), measured on disk. Videos never listed. */
-export type CleanupFolder = { path: string; bytes: number } // path relative to the vfx folder: output/<reel>/<folder>
+/** Clean up: every topic's whole folder in output/ (video + review frames), measured on disk. Sources stay. */
+export type CleanupFolder = { path: string; bytes: number } // path relative to the vfx folder, e.g. output/<reel>
 export type CleanupPlan = { reels: { name: string; folders: CleanupFolder[]; bytes: number }[]; bytes: number; folders: number }
 export type CleanupResult = { freed: number; removed: number; reels: number; skipped: string[] }
+/** Delete reel: every folder of one reel (hyperframes/, input/, output/, remotion/), measured on disk. */
+export type ReelDeletePlan = { name: string; parts: CleanupFolder[]; bytes: number }
