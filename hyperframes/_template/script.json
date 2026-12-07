@@ -1,6 +1,8 @@
 {
   "title": "New reel",
   "voice": {
+    "engine": "elevenlabs",
+    "freeVoice": "am_michael",
     "id": "TX3LPaxmHKxFdv7VOQHJ",
     "name": "Liam (ElevenLabs default — young, energetic American; works on the free plan)",
     "model": "eleven_multilingual_v2",
