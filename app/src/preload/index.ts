@@ -17,7 +17,9 @@ import type {
   ReelDeletePlan,
   ThemeState,
   Usage,
-  VoiceFx
+  VoiceEngine,
+  VoiceFx,
+  VoiceInfo
 } from '../shared/types'
 
 // Theme before first paint: ask main for the saved theme synchronously, then tag <html> the moment the parser
@@ -49,6 +51,9 @@ const api = {
   /** voice enhancer preset (brand.json "voiceFx"): warm (default) / clear / off */
   getVoiceFx: (): Promise<VoiceFx> => ipcRenderer.invoke('voicefx:get'),
   setVoiceFx: (fx: VoiceFx): Promise<VoiceFx> => ipcRenderer.invoke('voicefx:set', fx),
+  getVoice: (project: string): Promise<VoiceInfo> => ipcRenderer.invoke('voice:get', project),
+  setVoice: (project: string, choice: { engine: VoiceEngine; freeVoice?: string }): Promise<VoiceInfo> =>
+    ipcRenderer.invoke('voice:set', project, choice),
   /** ElevenLabs credits + Claude plan limits (last readings; refresh asks the services again) */
   /** Clean up: measure every topic's folder in output/, then delete the confirmed ones */
   scanCleanup: (): Promise<CleanupPlan> => ipcRenderer.invoke('cleanup:scan'),

@@ -9,16 +9,17 @@ import { notifyRunEnd } from './notify'
 const COMMANDS: Record<RunKind, (p: string) => string> = {
   // FPS = the export frame rate chosen next to Export (render.sh passes it to HyperFrames)
   make: (p) => `FPS=${getFps()} ./hyperframes/${q(p)}/make.sh`, // voice (if missing/changed) → build → render
-  // ElevenLabs only when the spoken words or the voice changed (scripts/voice-needed.mjs); a card, colour, sticker or
-  // sound change just rebuilds — older reels' make.sh copies re-voiced on every run and spent credits
-  voice: (p) =>
-    `if node scripts/voice-needed.mjs ${q(p)}; then ./hyperframes/${q(p)}/make.sh --no-render; ` +
-    `else node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs; fi`,
+  // a new take only when the spoken words, engine or voice changed (scripts/voice-take.mjs, ElevenLabs or the free
+  // voice — script.json "voice.engine"); earlier takes come back from input/<p>/voice/takes for free. A card, colour,
+  // sticker or sound change just rebuilds. Runs the scripts directly, so older reels' make.sh copies get engines too.
+  voice: (p) => `node scripts/voice-take.mjs ${q(p)} && node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs`,
   build: (p) => `node hyperframes/${q(p)}/build.mjs`,
   // re-process the kept raw take with the chosen voice preset (free, no ElevenLabs), then rebuild
   enhance: (p) => `node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs`,
   render: (p) => `FPS=${getFps()} ./scripts/render.sh ${q(p)} hf`,
-  review: (p) => `./scripts/review.sh ${q(p)}`
+  review: (p) => `./scripts/review.sh ${q(p)}`,
+  // one-time install of the free voice (Kokoro + Parakeet, ~700 MB) — the project only names the reel it was asked from
+  'setup-voice': () => 'bash scripts/setup-free-voice.sh'
 }
 
 /** Every run the window may start — taken from COMMANDS, so a new kind can't be forgotten in the IPC check. */
