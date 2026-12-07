@@ -1,12 +1,12 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ClipboardCheck, Download, Folder, Plus, Trash2 } from 'lucide-react'
-import type { CleanupPlan, Fps, ProjectSummary, VoiceFx } from '../../../../shared/types'
+import type { CleanupPlan, Fps, ProjectSummary, ReelDeletePlan, VoiceFx } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ThemeSwitch } from './ThemeSwitch'
 import { FpsSwitch } from './FpsSwitch'
 import { VoiceFxSwitch } from './VoiceFxSwitch'
-import { CleanupDialog } from './CleanupDialog'
+import { DeleteDialog } from './DeleteDialog'
 import { formatBytes } from '@/lib/bytes'
 
 export type StageState = 'done' | 'doing' | 'todo'
@@ -18,6 +18,8 @@ type Props = {
   stages: Stages
   busy?: string | null
   onProject: (name: string) => void
+  /** a reel was deleted: reload the list (the app opens another reel) */
+  onReelDeleted: () => void
   onNew: () => void
   onReview: () => void
   onExport: () => void
@@ -49,14 +51,26 @@ function Stage({ label, state }: { label: string; state: StageState }): JSX.Elem
   )
 }
 
+/** what each of a reel's folders holds, for the delete confirmation */
+const WHAT: Record<string, string> = { hyperframes: 'script, cards, build', input: 'voice, media', output: 'video, review frames', remotion: 'Remotion edit' }
+
 const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
 
 /** Reel picker: every reel in hyperframes/, with "+ New reel" on top and Clean up (docs/cleanup.md) under the list. */
-function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew'>): JSX.Element {
+function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew' | 'onReelDeleted'>): JSX.Element {
   const [open, setOpen] = useState(false)
   // what Clean up would free right now: measured each time the picker opens
   const [cleanup, setCleanup] = useState<CleanupPlan | null>(null)
   const [confirm, setConfirm] = useState<CleanupPlan | null>(null)
+  // Delete reel: the open reel's folders, measured when its trash button is pressed
+  const [doomed, setDoomed] = useState<ReelDeletePlan | null>(null)
+  const askDelete = (): void => {
+    if (!project) return
+    window.api
+      .scanDeleteReel(project.name)
+      .then((p) => p && setDoomed(p))
+      .catch(() => {})
+  }
   useEffect(() => {
     if (!open) return
     let live = true
@@ -78,7 +92,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, '
     return () => window.removeEventListener('mousedown', close)
   }, [open])
   return (
-    <div ref={box} className="no-drag relative">
+    <div ref={box} className="no-drag relative flex items-center gap-1">
       <button
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -89,6 +103,15 @@ function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, '
         <span className="max-w-[220px] truncate">{project?.name ?? 'No reel'}</span>
         {project?.draft && <span className="rounded-full bg-primary/15 px-2 text-[11px] font-semibold text-primary">NEW</span>}
         <ChevronDown className="h-3 w-3 text-muted-foreground" />
+      </button>
+      <button
+        aria-label={project ? `Delete the reel ${project.name}` : 'Delete this reel'}
+        title={busy ? 'Wait for the current run to finish' : 'Delete this reel (script, voice, video)'}
+        disabled={!project || !!busy}
+        onClick={askDelete}
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-surface-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       {open && (
         <div role="listbox" aria-label="Reels" className="absolute left-0 top-10 z-50 w-[320px] rounded-xl border border-input bg-popover p-1.5 shadow-2xl">
@@ -128,7 +151,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, '
           <div className="mt-1 border-t border-border pt-1.5">
             <button
               disabled={!!busy || !cleanup}
-              title={busy ? 'Wait for the current run to finish' : 'Empty the folders next to each reel’s video (review frames)'}
+              title={busy ? 'Wait for the current run to finish' : 'Delete every topic’s output folder (videos + review frames)'}
               onClick={() => {
                 if (!cleanup) return
                 setOpen(false)
@@ -144,11 +167,30 @@ function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, '
         </div>
       )}
       {confirm && (
-        <CleanupDialog
-          plan={confirm}
+        <DeleteDialog
+          title="Clean up all topic folders?"
+          intro={`Deletes the output folder of ${confirm.reels.length} ${confirm.reels.length === 1 ? 'topic' : 'topics'} — each video and its review frames. Scripts, cards and voices stay, so you can export again.`}
+          rows={confirm.reels.map((r) => ({ key: r.name, label: r.name, sub: 'output/ — video + review frames', bytes: r.bytes }))}
+          bytes={confirm.bytes}
+          run={() => window.api.runCleanup(confirm.reels.flatMap((r) => r.folders.map((f) => f.path)))}
+          done={(r) => `Deleted ${r.removed} topic ${r.removed === 1 ? 'folder' : 'folders'}. Scripts and voices are untouched — export again any time.`}
           onClose={() => {
             setConfirm(null)
             setCleanup(null)
+          }}
+        />
+      )}
+      {doomed && (
+        <DeleteDialog
+          title={`Delete “${doomed.name}”?`}
+          intro="Deletes the whole reel — script and cards, voice and media, and its video. It disappears from your reels."
+          rows={doomed.parts.map((p) => ({ key: p.path, label: p.path + '/', sub: WHAT[p.path.split('/')[0]], bytes: p.bytes }))}
+          bytes={doomed.bytes}
+          run={() => window.api.deleteReel(doomed.name)}
+          done={() => `${doomed.name} is gone.`}
+          onClose={(r) => {
+            setDoomed(null)
+            if (r?.reels) onReelDeleted()
           }}
         />
       )}
@@ -156,7 +198,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew }: Pick<Props, '
   )
 }
 
-export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx }: Props): JSX.Element {
+export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx }: Props): JSX.Element {
   const ready = !!project && !project.draft
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
@@ -169,7 +211,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
         <span className="whitespace-nowrap font-semibold tracking-tight">vfx Studio</span>
       </div>
 
-      <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} />
+      <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} />
 
       <div className="flex-1" />
 

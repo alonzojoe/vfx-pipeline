@@ -19,7 +19,8 @@ The Mac app for the reel pipeline: a CapCut-style editor on top of `hyperframes/
 | **Voice** (title bar) | Warm · Clear · Raw — the voice enhancer preset for every reel (Warm by default), saved in `input/general/brand/brand.json` so the CLI pipeline uses the same one. Picking another re-processes the open reel's kept ElevenLabs take right away and rebuilds (free, no voice credits). |
 | **Rebuilds after a chat edit** | The app re-voices with ElevenLabs only when the spoken words or the voice changed (`scripts/voice-needed.mjs`). Card, colour, sticker, timing and sound edits just rebuild the preview — no credits. The run log says which: "✓ voice kept … no ElevenLabs credits used" or "▸ new voice needed: the spoken words changed". |
 | **Usage bars** (timeline toolbar, beside Zoom) | Two icons with a bar each, showing what's **left**: ElevenLabs credits this billing cycle (sound-wave icon) and your Claude plan (orange spark — the 5-hour session or the week, whichever is closer to its limit). Green → amber under 25% → red under 10%; hover for the numbers, reset time and roughly how many reels of voice are left; click to check again. ElevenLabs is read with the key in `.env` from the main process (free — no credits spent; the key never reaches the window). Claude's numbers come from Claude Code's own rate-limit events: every chat updates them, and when the reading is older than 15 min the app asks with one tiny Haiku "ok" (no tools, no project files). The last readings are kept in the app's `usage.json` (userData). Needs a Claude Pro/Max login; the key needs ElevenLabs' "User: Read" access. |
-| **Clean up** (reel picker, under your reels) | Shows how much space the reels folder can give back. It empties every folder inside each reel's `output/<reel>/` (the `review/` frames an export leaves) and keeps each reel's video, script and voice. A confirmation lists every folder with its size and the total first; nothing is deleted until you press **Clean up** there, and it can't be undone (no Trash). Disabled while a run is going. Details: `docs/cleanup.md`. |
+| **Clean up** (reel picker, under your reels) | Deletes every topic's whole folder in `output/` (each video + its review frames) to free space; scripts, cards and voices stay, so any reel can be exported again. A validation lists every topic folder with its size and the total first — nothing is deleted until you press **Delete · size**, and it can't be undone (no Trash). |
+| **Delete reel** (trash button beside the reel name) | Deletes the open reel completely: `hyperframes/<reel>` (script, cards), `input/<reel>` (voice, media), `output/<reel>` (video) and its Remotion edit. Same validation with sizes first; the app then opens the next reel. Both are disabled while a run is going. Details: `docs/cleanup.md`. |
 
 **Appearance:** the System / Light / Dark switch in the title bar. Saved in the app's `settings.json` (userData,
 next to the vfx-folder choice), applied with Electron's `nativeTheme` before the window opens and tagged on `<html>`
@@ -88,13 +89,13 @@ src/main/            Electron main process
     chat.ts          Claude Code (stream-json) bridge
     usage.ts         ElevenLabs credits + Claude rate-limit parsing (tested: npm test)
     usageStore.ts    last usage readings (userData/usage.json), Claude ping, change events
-    cleanup.ts       Clean up: measure and empty output/<reel>/*/ folders (tested: npm test)
+    cleanup.ts       Clean up (output/<topic> folders) + Delete reel, measured first (tested: npm test)
 src/preload/         typed window.api
 src/shared/types.ts  types shared by main + renderer
 src/renderer/src/
   App.tsx            layout + wiring
   components/ui/     shadcn/ui
-  components/editor/ TitleBar, CleanupDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
+  components/editor/ TitleBar, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
   hooks/             useVfx, usePlayback, useAudioEngine, useEdits, useRuns, useUsage
 ```
 

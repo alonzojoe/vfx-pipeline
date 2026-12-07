@@ -1,12 +1,18 @@
 import { lstat, readdir, rm } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
-import type { CleanupPlan, CleanupResult } from '../../shared/types'
+import { join } from 'node:path'
+import type { CleanupPlan, CleanupResult, ReelDeletePlan } from '../../shared/types'
 
 /**
- * Clean up (docs/cleanup.md): empties every folder inside each reel's folder in output/ — the review/ frames an export
- * leaves next to the video. Files directly in output/<reel>/ (the video) and everything outside output/ are never
- * touched. Plain Node, no Electron: tested by cleanup.test.ts.
+ * Clean up and Delete reel (docs/cleanup.md). Plain Node, no Electron: tested by cleanup.test.ts.
+ * - Clean up: deletes every topic's whole folder in output/ (its video + review frames). Scripts, cards, voices stay,
+ *   so any reel can be exported again.
+ * - Delete reel: deletes one reel completely — hyperframes/<reel>, input/<reel>, output/<reel>, and its Remotion edit.
+ * Both are measured first, shown to Joe for confirmation, and every path is re-checked right before it is deleted.
  */
+
+/** A reel folder name: the same slug rule as projects, and never a shared/template folder. */
+const RESERVED = new Set(['general', 'vendor', 'node_modules', 'public'])
+export const reelName = (n: string): boolean => /^[a-z0-9][\w-]{0,79}$/i.test(n) && !RESERVED.has(n)
 
 /** Bytes on disk of a folder: every file inside, links counted as links (never followed). */
 export async function folderBytes(dir: string): Promise<number> {
@@ -31,54 +37,45 @@ export async function folderBytes(dir: string): Promise<number> {
   return total
 }
 
-/** What Clean up would empty, per reel, biggest reels first. */
+const kind = async (abs: string): Promise<'dir' | 'link' | null> => {
+  try {
+    const st = await lstat(abs)
+    return st.isSymbolicLink() ? 'link' : st.isDirectory() ? 'dir' : null
+  } catch {
+    return null
+  }
+}
+
+/** Every topic folder in output/ that Clean up would delete, biggest first. */
 export async function scanCleanup(root: string): Promise<CleanupPlan> {
   const out = join(root, 'output')
-  const reels: CleanupPlan['reels'] = []
-  let reelDirs: import('node:fs').Dirent[] = []
+  let dirs: import('node:fs').Dirent[] = []
   try {
-    reelDirs = await readdir(out, { withFileTypes: true })
+    dirs = await readdir(out, { withFileTypes: true })
   } catch {
     return { reels: [], bytes: 0, folders: 0 }
   }
-  for (const r of reelDirs) {
-    if (!r.isDirectory() || r.name.startsWith('.')) continue
-    const inner = await readdir(join(out, r.name), { withFileTypes: true }).catch(() => [])
-    const folders = []
-    for (const f of inner) {
-      if (!f.isDirectory()) continue // files (the video, .DS_Store) stay; links are not folders here
-      const rel = ['output', r.name, f.name].join('/')
-      folders.push({ path: rel, bytes: await folderBytes(join(out, r.name, f.name)) })
-    }
-    if (folders.length) reels.push({ name: r.name, folders, bytes: folders.reduce((s, f) => s + f.bytes, 0) })
+  const reels: CleanupPlan['reels'] = []
+  for (const d of dirs) {
+    if (!d.isDirectory() || !reelName(d.name)) continue // links, files (.DS_Store) and odd names stay
+    const bytes = await folderBytes(join(out, d.name))
+    reels.push({ name: d.name, folders: [{ path: `output/${d.name}`, bytes }], bytes })
   }
   reels.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name))
-  return { reels, bytes: reels.reduce((s, r) => s + r.bytes, 0), folders: reels.reduce((s, r) => s + r.folders.length, 0) }
+  return { reels, bytes: reels.reduce((s, r) => s + r.bytes, 0), folders: reels.length }
 }
 
-/**
- * Is `rel` a folder Clean up may delete? Exactly output/<reel>/<folder> (three parts, no "." / ".." parts), and on disk
- * a real folder — not a link — whose parent is a real folder too.
- */
+/** May Clean up delete `rel`? Exactly output/<reel>, a real folder (not a link). */
 export async function cleanable(root: string, rel: string): Promise<boolean> {
   const parts = rel.split('/')
-  if (parts.length !== 3 || parts[0] !== 'output' || parts.some((p) => !p || p === '.' || p === '..' || p.includes('\\'))) return false
-  const abs = join(root, ...parts)
-  const back = relative(join(root, 'output'), abs).split(sep)
-  if (back.length !== 2 || back[0] === '..') return false
-  try {
-    const [reel, folder] = await Promise.all([lstat(join(root, 'output', parts[1])), lstat(abs)])
-    return reel.isDirectory() && folder.isDirectory()
-  } catch {
-    return false
-  }
+  if (parts.length !== 2 || parts[0] !== 'output' || !reelName(parts[1])) return false
+  return (await kind(join(root, 'output', parts[1]))) === 'dir'
 }
 
-/** Delete the folders Joe confirmed — each one re-checked first; anything that no longer qualifies is skipped. */
+/** Delete the output folders Joe confirmed — each re-checked first; anything that no longer qualifies is skipped. */
 export async function runCleanup(root: string, confirmed: string[]): Promise<CleanupResult> {
   let freed = 0
   let removed = 0
-  const reels = new Set<string>()
   const skipped: string[] = []
   for (const rel of [...new Set(confirmed)]) {
     if (!(await cleanable(root, rel))) {
@@ -88,13 +85,48 @@ export async function runCleanup(root: string, confirmed: string[]): Promise<Cle
     const abs = join(root, ...rel.split('/'))
     const bytes = await folderBytes(abs)
     try {
-      await rm(abs, { recursive: true, force: false })
+      await rm(abs, { recursive: true })
       freed += bytes
       removed += 1
-      reels.add(rel.split('/')[1])
     } catch {
       skipped.push(rel)
     }
   }
-  return { freed, removed, reels: reels.size, skipped }
+  return { freed, removed, reels: removed, skipped }
+}
+
+/** Where one reel lives. A link there (e.g. remotion/public/<reel> → input/<reel>) is removed as a link only. */
+const REEL_PLACES = ['hyperframes', 'input', 'output', 'remotion/src/projects', 'remotion/public']
+
+/** Everything Delete reel would remove for `name`, with sizes. Null when it isn't a reel (no hyperframes/<name>). */
+export async function scanReel(root: string, name: string): Promise<ReelDeletePlan | null> {
+  if (!reelName(name) || (await kind(join(root, 'hyperframes', name))) !== 'dir') return null
+  const parts = []
+  for (const place of REEL_PLACES) {
+    const abs = join(root, ...place.split('/'), name)
+    const k = await kind(abs)
+    if (!k) continue
+    parts.push({ path: `${place}/${name}`, bytes: k === 'dir' ? await folderBytes(abs) : 0 })
+  }
+  return { name, parts, bytes: parts.reduce((s, p) => s + p.bytes, 0) }
+}
+
+/** Delete one reel completely — re-scanned right now, so only its own folders (and links) can go. */
+export async function deleteReel(root: string, name: string): Promise<CleanupResult> {
+  const plan = await scanReel(root, name)
+  if (!plan) return { freed: 0, removed: 0, reels: 0, skipped: [name] }
+  let freed = 0
+  let removed = 0
+  const skipped: string[] = []
+  for (const part of plan.parts) {
+    const abs = join(root, ...part.path.split('/'))
+    try {
+      await rm(abs, { recursive: (await kind(abs)) === 'dir' }) // a link is unlinked, never followed
+      freed += part.bytes
+      removed += 1
+    } catch {
+      skipped.push(part.path)
+    }
+  }
+  return { freed, removed, reels: skipped.length < plan.parts.length ? 1 : 0, skipped }
 }

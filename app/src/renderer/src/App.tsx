@@ -210,6 +210,7 @@ export default function App(): JSX.Element {
           stages={stages}
           busy={runs.active?.kind ?? null}
           onProject={vfx.setCurrent}
+          onReelDeleted={() => void vfx.loadProjects()}
           onNew={newReel}
           onReview={onReview}
           onExport={onExport}
