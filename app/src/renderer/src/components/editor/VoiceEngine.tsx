@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, ChevronDown, Mic } from 'lucide-react'
+import { AudioLines, ChevronDown, Mic, Play, Square } from 'lucide-react'
 import { FREE_VOICES } from '../../../../shared/types'
 import type { VoiceChoice, VoiceInfo } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { vfxUrlOf } from '@/lib/vfx'
 
 // Who speaks the reel: ElevenLabs (default, credits) or the free voice (Kokoro on the Mac, Parakeet times the captions).
 // Saved in the reel's script.json "voice.engine" — see docs/free-voice.md.
@@ -16,9 +17,30 @@ export const credits = (chars: number): number => Math.max(10, Math.round((chars
 const isKept = (info: VoiceInfo | null, c: VoiceChoice): boolean =>
   !!info?.kept.includes(c.engine === 'free' ? `free:${c.freeVoice}` : 'elevenlabs')
 
+/** One short sample per free voice (scripts/free-voice-samples.sh) — plays even before the free voice is installed. */
+const sampleUrl = (id: string): string => vfxUrlOf(`input/general/voice/free-samples/${id}.mp3`)
+
+/** Plays one sample at a time; stops when the picker closes. → [id playing or null, toggle(id)] */
+function useSample(): [string | null, (id: string) => void] {
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
+  useEffect(() => () => audio.current?.pause(), [])
+  const toggle = (id: string): void => {
+    audio.current?.pause()
+    if (playing === id) return setPlaying(null)
+    const a = new Audio(sampleUrl(id))
+    a.onended = a.onerror = () => setPlaying((p) => (p === id ? null : p))
+    audio.current = a
+    setPlaying(id)
+    a.play().catch(() => setPlaying((p) => (p === id ? null : p)))
+  }
+  return [playing, toggle]
+}
+
 /** Engine segmented control + one line on what it costs + the free voices — used in the new-reel composer and the title bar. */
 export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onChange: (c: VoiceChoice) => void; info: VoiceInfo | null }): JSX.Element {
   const free = value.engine === 'free'
+  const [playing, toggle] = useSample()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
@@ -46,24 +68,36 @@ export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onC
       {free ? (
         <>
           <p className="text-[11.5px] leading-snug text-muted-foreground">
-            Runs on your Mac · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · captions timed by Parakeet
+            Runs on your Mac · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · captions timed by Parakeet · ▶ to hear a voice
             {info && !info.installed && <> · installs once (~700 MB)</>}
           </p>
           <div role="radiogroup" aria-label="Free voice" className="grid grid-cols-3 gap-1.5">
             {FREE_VOICES.map((v) => (
-              <button
-                key={v.id}
-                role="radio"
-                aria-checked={value.freeVoice === v.id}
-                onClick={() => onChange({ ...value, freeVoice: v.id })}
-                className={cn(
-                  'rounded-lg border border-input bg-background px-2 py-1.5 text-left transition-colors hover:border-primary/60',
-                  value.freeVoice === v.id && 'border-primary bg-primary/10 ring-1 ring-primary'
-                )}
-              >
-                <span className="block text-xs font-medium">{v.name}</span>
-                <span className="block text-[10.5px] text-muted-foreground">{v.about}</span>
-              </button>
+              <div key={v.id} className="relative">
+                <button
+                  role="radio"
+                  aria-checked={value.freeVoice === v.id}
+                  onClick={() => onChange({ ...value, freeVoice: v.id })}
+                  className={cn(
+                    'w-full rounded-lg border border-input bg-background py-1.5 pl-2 pr-8 text-left transition-colors hover:border-primary/60',
+                    value.freeVoice === v.id && 'border-primary bg-primary/10 ring-1 ring-primary'
+                  )}
+                >
+                  <span className="block text-xs font-medium">{v.name}</span>
+                  <span className="block text-[10.5px] text-muted-foreground">{v.about}</span>
+                </button>
+                <button
+                  aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
+                  title={playing === v.id ? 'Stop' : `Hear ${v.name}`}
+                  onClick={() => toggle(v.id)}
+                  className={cn(
+                    'absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground',
+                    playing === v.id && 'bg-primary text-primary-foreground'
+                  )}
+                >
+                  {playing === v.id ? <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> : <Play className="ml-px h-3 w-3 fill-current" aria-hidden="true" />}
+                </button>
+              </div>
             ))}
           </div>
         </>
