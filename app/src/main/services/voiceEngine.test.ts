@@ -1,8 +1,9 @@
 // Run: npx tsx src/main/services/voiceEngine.test.ts  (self-check, no test framework needed)
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { FREE_VOICES } from '../../shared/types'
 import { getVoiceInfo, setVoiceChoice } from './voiceEngine'
 
 const root = mkdtempSync(join(tmpdir(), 'vfx-voice-'))
@@ -36,13 +37,22 @@ try {
   assert.deepEqual(setVoiceChoice(root, 'lake', { engine: 'elevenlabs' }).freeVoice, 'am_onyx')
   assert.equal(script().voice.engine, 'elevenlabs')
 
-  assert.throws(() => setVoiceChoice(root, 'lake', { engine: 'free', freeVoice: 'am_santa' }), /Bad free voice/)
+  assert.throws(() => setVoiceChoice(root, 'lake', { engine: 'free', freeVoice: 'zz_nobody' }), /Bad free voice/)
+  // women and UK voices are free voices too
+  assert.equal(setVoiceChoice(root, 'lake', { engine: 'free', freeVoice: 'bf_emma' }).freeVoice, 'bf_emma')
   assert.throws(() => setVoiceChoice(root, '../lake', { engine: 'free' }))
 
   // installed = the venv python + the Kokoro model
   put('tools/free-voice/.venv/bin/python', '')
   put('tools/free-voice/models/kokoro-v1.0.onnx', '')
   assert.equal(getVoiceInfo(root, 'lake').installed, true)
+  // every voice in the picker has its ▶ sample and is in the script that makes them
+  const repo = join(__dirname, '../../../..')
+  const samplesScript = readFileSync(join(repo, 'scripts/free-voice-samples.sh'), 'utf8')
+  for (const v of FREE_VOICES) {
+    assert.ok(existsSync(join(repo, `input/general/voice/free-samples/${v.id}.mp3`)), `sample for ${v.id}`)
+    assert.ok(samplesScript.includes(`${v.id}:${v.name}`), `${v.id} in free-voice-samples.sh`)
+  }
   console.log('voiceEngine ✓')
 } finally {
   rmSync(root, { recursive: true, force: true })

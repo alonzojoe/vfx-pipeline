@@ -106,14 +106,40 @@ export type VoiceFx = 'warm' | 'clear' | 'off'
 
 /** Who speaks the reel (script.json "voice.engine"): ElevenLabs (default, credits) or the free voice on the Mac */
 export type VoiceEngine = 'elevenlabs' | 'free'
-/** The free voice's men voices offered in the app (Kokoro ids, scripts/free-voice.py) */
+/** The free voice's 28 English voices (Kokoro v1.0 ids, scripts/free-voice.py), by group; each has a ▶ sample in
+ * input/general/voice/free-samples/<id>.mp3 (scripts/free-voice-samples.sh) */
+export const FREE_VOICE_GROUPS = ['US men', 'UK men', 'US women', 'UK women'] as const
+/** The short list the picker shows first; "More voices" opens all 28 */
+export const FEATURED_FREE_VOICES = ['am_michael', 'am_adam', 'am_liam', 'am_onyx', 'am_puck', 'bm_george'] as const
 export const FREE_VOICES = [
-  { id: 'am_michael', name: 'Michael', about: 'US · calm' },
-  { id: 'am_adam', name: 'Adam', about: 'US · deep' },
-  { id: 'am_liam', name: 'Liam', about: 'US · bright' },
-  { id: 'am_onyx', name: 'Onyx', about: 'US · low' },
-  { id: 'am_puck', name: 'Puck', about: 'US · fast' },
-  { id: 'bm_george', name: 'George', about: 'UK' }
+  { id: 'am_adam', name: 'Adam', group: 'US men' },
+  { id: 'am_echo', name: 'Echo', group: 'US men' },
+  { id: 'am_eric', name: 'Eric', group: 'US men' },
+  { id: 'am_fenrir', name: 'Fenrir', group: 'US men' },
+  { id: 'am_liam', name: 'Liam', group: 'US men' },
+  { id: 'am_michael', name: 'Michael', group: 'US men' },
+  { id: 'am_onyx', name: 'Onyx', group: 'US men' },
+  { id: 'am_puck', name: 'Puck', group: 'US men' },
+  { id: 'am_santa', name: 'Santa', group: 'US men' },
+  { id: 'bm_daniel', name: 'Daniel', group: 'UK men' },
+  { id: 'bm_fable', name: 'Fable', group: 'UK men' },
+  { id: 'bm_george', name: 'George', group: 'UK men' },
+  { id: 'bm_lewis', name: 'Lewis', group: 'UK men' },
+  { id: 'af_alloy', name: 'Alloy', group: 'US women' },
+  { id: 'af_aoede', name: 'Aoede', group: 'US women' },
+  { id: 'af_bella', name: 'Bella', group: 'US women' },
+  { id: 'af_heart', name: 'Heart', group: 'US women' },
+  { id: 'af_jessica', name: 'Jessica', group: 'US women' },
+  { id: 'af_kore', name: 'Kore', group: 'US women' },
+  { id: 'af_nicole', name: 'Nicole', group: 'US women' },
+  { id: 'af_nova', name: 'Nova', group: 'US women' },
+  { id: 'af_river', name: 'River', group: 'US women' },
+  { id: 'af_sarah', name: 'Sarah', group: 'US women' },
+  { id: 'af_sky', name: 'Sky', group: 'US women' },
+  { id: 'bf_alice', name: 'Alice', group: 'UK women' },
+  { id: 'bf_emma', name: 'Emma', group: 'UK women' },
+  { id: 'bf_isabella', name: 'Isabella', group: 'UK women' },
+  { id: 'bf_lily', name: 'Lily', group: 'UK women' }
 ] as const
 export type FreeVoiceId = (typeof FREE_VOICES)[number]['id']
 export const DEFAULT_FREE_VOICE: FreeVoiceId = 'am_michael'

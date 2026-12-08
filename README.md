@@ -160,7 +160,7 @@ Then set it per reel in `script.json` (or with the app's voice button):
 `node scripts/voice-take.mjs <reel>` (what `make.sh` and the app run) makes the take: Kokoro speaks it, Parakeet times
 every word, and it writes the same `script.mp3` + `script.words.json` as ElevenLabs. No `engine` = ElevenLabs. Every
 take is kept in `input/<reel>/voice/takes/`, so switching engine or voice back brings the old take back for free.
-Voices: Michael, Adam, Liam, Onyx, Puck (US), George (UK) — press ▶ on a voice in vfx Studio to hear it (samples in
+Voices: all 28 English Kokoro voices — US men (Michael is the default), UK men, US women and UK women — press ▶ on a voice in vfx Studio to hear it (samples in
 `input/general/voice/free-samples/`, remade by `./scripts/free-voice-samples.sh`). Details: `docs/free-voice.md`.
 
 ## FFmpeg helpers (no browser, fastest)
