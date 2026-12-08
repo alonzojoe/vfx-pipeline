@@ -30,6 +30,8 @@ type Props = {
   voiceChoice: VoiceChoice
   voiceInfo: VoiceInfo | null
   onVoiceChoice: (c: VoiceChoice) => void
+  /** "Change voice": opens the title-bar voice popover */
+  onChangeVoice: () => void
   /** the app's preview build right after the script is in */
   preview: VoiceState
   onRenamed: (to: string) => void
@@ -122,7 +124,7 @@ function BuildChecklist({
   )
 }
 
-export const Chat = memo(function Chat({ project, available, draft, voice, voiceChoice, voiceInfo, onVoiceChoice, preview, onRenamed, onDone, onStop, newKey }: Props): JSX.Element {
+export const Chat = memo(function Chat({ project, available, draft, voice, voiceChoice, voiceInfo, onVoiceChoice, onChangeVoice, preview, onRenamed, onDone, onStop, newKey }: Props): JSX.Element {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -335,7 +337,7 @@ export const Chat = memo(function Chat({ project, available, draft, voice, voice
           />
           {draft && !build && (
             <div className="mt-2 border-t border-dashed border-input px-1 pt-2.5">
-              <VoicePicker value={voiceChoice} onChange={onVoiceChoice} info={voiceInfo} />
+              <VoicePicker value={voiceChoice} onChange={onVoiceChoice} info={voiceInfo} onChangeVoice={onChangeVoice} />
             </div>
           )}
           <div className="mt-1.5 flex items-center gap-1.5">
