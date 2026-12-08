@@ -17,11 +17,13 @@ export const credits = (chars: number): number => Math.max(10, Math.round((chars
 const isKept = (info: VoiceInfo | null, c: VoiceChoice): boolean =>
   !!info?.kept.includes(c.engine === 'free' ? `free:${c.freeVoice}` : 'elevenlabs')
 
-/** One short sample per free voice (scripts/free-voice-samples.sh) — plays even before the free voice is installed. */
+/** One short sample per free voice (scripts/free-voice-samples.sh, made at 1.08×) — plays even before the free voice
+ * is installed, sped to the reel's own voice speed so it sounds like the take will. */
+const SAMPLE_SPEED = 1.08
 const sampleUrl = (id: string): string => vfxUrlOf(`input/general/voice/free-samples/${id}.mp3`)
 
 /** Plays one sample at a time; stops when the picker closes. → [id playing or null, toggle(id)] */
-function useSample(): [string | null, (id: string) => void] {
+function useSample(speed = SAMPLE_SPEED): [string | null, (id: string) => void] {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
   useEffect(() => () => audio.current?.pause(), [])
@@ -29,6 +31,7 @@ function useSample(): [string | null, (id: string) => void] {
     audio.current?.pause()
     if (playing === id) return setPlaying(null)
     const a = new Audio(sampleUrl(id))
+    a.playbackRate = Math.min(2, Math.max(0.5, speed / SAMPLE_SPEED)) // keeps the pitch (preservesPitch is on)
     a.onended = a.onerror = () => setPlaying((p) => (p === id ? null : p))
     audio.current = a
     setPlaying(id)
@@ -70,9 +73,20 @@ function VoiceTile({ v, picked, playing, onPick, onHear }: { v: FreeVoice; picke
 }
 
 /** Engine segmented control + one line on what it costs + the free voices — used in the new-reel composer and the title bar. */
-export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onChange: (c: VoiceChoice) => void; info: VoiceInfo | null }): JSX.Element {
+export function VoicePicker({
+  value,
+  onChange,
+  info,
+  onChangeVoice
+}: {
+  value: VoiceChoice
+  onChange: (c: VoiceChoice) => void
+  info: VoiceInfo | null
+  /** compact (new-reel chat box): the free voice is one line, and "Change voice" opens the title-bar voice popover */
+  onChangeVoice?: () => void
+}): JSX.Element {
   const free = value.engine === 'free'
-  const [playing, toggle] = useSample()
+  const [playing, toggle] = useSample(info?.speed)
   // the 6 featured voices first (plus the picked one if it's another); "More voices" opens all 28, by group
   const [more, setMore] = useState(false)
   const featured = FREE_VOICES.filter((v) => (FEATURED_FREE_VOICES as readonly string[]).includes(v.id) || v.id === value.freeVoice)
@@ -114,7 +128,32 @@ export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onC
           ))}
         </div>
       </div>
-      {free ? (
+      {free && onChangeVoice ? (
+        <p className="flex items-center gap-x-1 whitespace-nowrap text-[11.5px] leading-snug text-muted-foreground">
+          <b className="shrink-0 font-semibold text-foreground">{freeName(value.freeVoice)}</b>
+          <button
+            aria-label={playing === value.freeVoice ? `Stop ${freeName(value.freeVoice)}` : `Hear ${freeName(value.freeVoice)}`}
+            title={playing === value.freeVoice ? 'Stop' : 'Hear this voice'}
+            onClick={() => toggle(value.freeVoice)}
+            className={cn(
+              'flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground',
+              playing === value.freeVoice && 'bg-primary text-primary-foreground'
+            )}
+          >
+            {playing === value.freeVoice ? (
+              <Square className="h-2 w-2 fill-current" aria-hidden="true" />
+            ) : (
+              <Play className="ml-px h-2.5 w-2.5 fill-current" aria-hidden="true" />
+            )}
+          </button>
+          <span className="min-w-0 truncate">
+            · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · on your Mac ·
+          </span>
+          <button onClick={onChangeVoice} className="shrink-0 font-medium text-primary hover:underline">
+            Change voice
+          </button>
+        </p>
+      ) : free ? (
         <>
           <p className="text-[11.5px] leading-snug text-muted-foreground">
             Runs on your Mac · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · captions timed by Parakeet · ▶ to hear a voice
@@ -175,16 +214,26 @@ export function VoiceEngineSwitch({
   info,
   hasVoice,
   disabled,
-  onUse
+  onUse,
+  openSignal = 0
 }: {
   info: VoiceInfo | null
   hasVoice: boolean
   disabled?: boolean
   onUse: (c: VoiceChoice) => void
+  /** bump it to open the popover from elsewhere (the chat box's "Change voice") */
+  openSignal?: number
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const current: VoiceChoice = { engine: info?.engine ?? 'elevenlabs', freeVoice: info?.freeVoice ?? 'am_michael' }
   const [pick, setPick] = useState<VoiceChoice>(current)
+  const currentRef = useRef(current)
+  currentRef.current = current
+  useEffect(() => {
+    if (!openSignal) return
+    setPick(currentRef.current)
+    setOpen(true)
+  }, [openSignal])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -202,7 +251,7 @@ export function VoiceEngineSwitch({
     }
   }, [open])
   const same = pick.engine === current.engine && (pick.engine === 'elevenlabs' || pick.freeVoice === current.freeVoice)
-  const needsInstall = pick.engine === 'free' && !!info && !info.installed
+  const needsInstall = hasVoice && pick.engine === 'free' && !!info && !info.installed
   return (
     <div ref={box} className="no-drag relative">
       <button

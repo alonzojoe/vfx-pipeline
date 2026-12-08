@@ -6,7 +6,7 @@ import { inside } from './paths'
 
 // The reel's voice engine lives in its script.json "voice" block — the same place scripts/voice-take.mjs reads it, so the
 // app and the CLI pipeline always agree. No "engine" = ElevenLabs (the default).
-type VoiceBlock = { engine?: string; freeVoice?: string; id?: string; name?: string }
+type VoiceBlock = { engine?: string; freeVoice?: string; id?: string; name?: string; speed?: number }
 type Words = { engine?: string; voice?: string; text?: string }
 
 const isFree = (v: string | undefined): v is FreeVoiceId => FREE_VOICES.some((f) => f.id === v)
@@ -45,7 +45,8 @@ export function getVoiceInfo(root: string, project: string): VoiceInfo {
   }
   // "Liam (ElevenLabs default — …)" → "Liam"
   const elevenName = (v.name ?? '').split(/[\s(]/)[0] || 'ElevenLabs voice'
-  return { ...choiceOf(v), installed: freeVoiceInstalled(root), kept: [...kept], elevenName, chars: norm(current?.text).length }
+  return { ...choiceOf(v), installed: freeVoiceInstalled(root), kept: [...kept], elevenName, chars: norm(current?.text).length,
+    speed: typeof v.speed === 'number' && v.speed > 0 ? v.speed : 1.08 }
 }
 
 /** Saves the engine (and free voice) into the reel's script.json; the next voice run makes or brings back that take. */

@@ -58,6 +58,16 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
 | 10 | app: `Chat.tsx`, `App.tsx` | Voice switch in the new-reel box; the choice is applied before the first take; checklist names the engine |
 | 11 | READMEs, CLAUDE.md, BRAND.md | Document it |
 
+## The chat box (new reel)
+With Free voice picked, the chat box shows one line, like the ElevenLabs one: "Michael ▶ · no credits · on your Mac ·
+Change voice". ▶ plays the picked voice; **Change voice** opens the title-bar voice popover (six voices, ▶ samples,
+More voices), and the line follows what you pick there.
+
+## Speed
+Both engines use the reel's `script.json` `"voice": {"speed"}` (1.08 by default), and they land at the same pace: on
+celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) take 37.6 s for the same 101 words
+(~160 words a minute). The ▶ samples are made at 1.08 and play at the reel's own speed (pitch kept).
+
 ## Hearing a voice first
 Every free voice tile (new-reel box and title-bar popover) has a ▶ button that plays a ~5 s sample: "Hey, I'm Adam.
 This is a lake. This is a pond. How are they different?" One plays at a time, the button turns into ■ while it plays,

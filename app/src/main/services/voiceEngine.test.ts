@@ -16,7 +16,7 @@ const script = (): { voice: Record<string, unknown>; lines: unknown[] } => JSON.
 try {
   put('hyperframes/lake/script.json', { voice: { id: 'liam', model: 'm2', speed: 1.08 }, lines: [{ text: 'This is a lake.' }] })
   // no engine = ElevenLabs, Michael is the free default, nothing installed or kept yet
-  assert.deepEqual(getVoiceInfo(root, 'lake'), { engine: 'elevenlabs', freeVoice: 'am_michael', installed: false, kept: [], elevenName: 'ElevenLabs voice', chars: 0 })
+  assert.deepEqual(getVoiceInfo(root, 'lake'), { engine: 'elevenlabs', freeVoice: 'am_michael', installed: false, kept: [], elevenName: 'ElevenLabs voice', chars: 0, speed: 1.08 })
 
   // an ElevenLabs take with today's words, plus a kept free Adam take of the same words and an old one of other words
   put('input/lake/voice/script.words.json', { voice: 'liam', model: 'm2', text: 'This is a lake.' })
