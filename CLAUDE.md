@@ -25,7 +25,7 @@ Reels are 1080x1920 (9:16) by default.
 - Frame rate: 30 fps by default; `FPS=60 ./scripts/render.sh <name>` (or `FPS=60 ./make.sh`) renders 60. The app's 30/60 switch next to Export sets it.
 - Voiceover: `./scripts/voice.sh <project|general> "text" [--name x] [--voice id] [--model id]` → `input/<project>/voice/<name>.mp3` + `<name>.words.json` (word timings for captions). Key and defaults in `.env` (never print or commit it).
 - **Free voice** (per reel, ElevenLabs stays the default): `script.json` `"voice": {"engine": "free", "freeVoice":
-  "am_michael"}` (Michael · Adam · Liam · Onyx · Puck · George) → Kokoro v1.0 speaks it on the Mac and Parakeet TDT
+  "am_michael"}` (28 English voices: `am_*`/`bm_*` US/UK men, `af_*`/`bf_*` US/UK women; list in `FREE_VOICES`) → Kokoro v1.0 speaks it on the Mac and Parakeet TDT
   0.6B v2 times the words (`scripts/free-voice.py`), same `script.mp3` + `script.words.json` (`"engine": "free"`), no
   credits. Install once: `./scripts/setup-free-voice.sh` (Python 3.10–3.13, ~700 MB → `tools/free-voice/`, ignored).
   `node scripts/voice-take.mjs <p> [--force]` makes the take for the chosen engine (make.sh and the app's voice run

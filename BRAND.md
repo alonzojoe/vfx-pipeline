@@ -121,7 +121,7 @@ No other colors for brand elements. No gradients except inside mock bank cards.
   Library voices (e.g. Brian S) need a paid ElevenLabs plan, and so do commercial rights (YPP). New reels take the
   voice from `hyperframes/_template/script.json`. Future upgrade: Joe's own voice
   (recording or his own ElevenLabs voice clone) — strongest proof of a real creator for YPP.
-- **Free voice (optional, per reel):** Kokoro **Michael** (`am_michael`, default; also Adam, Liam, Onyx, Puck, George)
+- **Free voice (optional, per reel):** Kokoro **Michael** (`am_michael`, default; any of the 28 English voices: US/UK men `am_*`/`bm_*`, US/UK women `af_*`/`bf_*`)
   at the same speed, made on the Mac with no credits; Parakeet times the captions. ElevenLabs stays the default — it
   sounds the most natural. `script.json` `"voice": {"engine": "free", "freeVoice": "am_michael"}`; the enhancer
   below works the same on both (`docs/free-voice.md`).
