@@ -91,7 +91,7 @@ export type AddedClip = {
   h?: number
 }
 
-export type RunKind = 'make' | 'voice' | 'enhance' | 'review' | 'build' | 'render' | 'setup-voice'
+export type RunKind = 'make' | 'voice' | 'enhance' | 'review' | 'build' | 'render' | 'setup-voice' | 'revoice'
 
 /** scripts/originality.mjs --json: YouTube's repetitive / mass-produced content rules for one reel */
 export type Originality = {

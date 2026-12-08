@@ -19,7 +19,9 @@ const COMMANDS: Record<RunKind, (p: string) => string> = {
   render: (p) => `FPS=${getFps()} ./scripts/render.sh ${q(p)} hf`,
   review: (p) => `./scripts/review.sh ${q(p)}`,
   // one-time install of the free voice (Kokoro + Parakeet, ~700 MB) — the project only names the reel it was asked from
-  'setup-voice': () => 'bash scripts/setup-free-voice.sh'
+  'setup-voice': () => 'bash scripts/setup-free-voice.sh',
+  // Regenerate voice: always a new take with the reel's engine (ElevenLabs = credits), then enhancer + synced build
+  revoice: (p) => `node scripts/voice-take.mjs ${q(p)} --force && node scripts/voice-fx.mjs ${q(p)} && node hyperframes/${q(p)}/build.mjs`
 }
 
 /** Every run the window may start — taken from COMMANDS, so a new kind can't be forgotten in the IPC check. */
