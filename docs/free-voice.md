@@ -55,6 +55,13 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
 | 10 | app: `Chat.tsx`, `App.tsx` | Voice switch in the new-reel box; the choice is applied before the first take; checklist names the engine |
 | 11 | READMEs, CLAUDE.md, BRAND.md | Document it |
 
+## Hearing a voice first
+Every free voice tile (new-reel box and title-bar popover) has a ▶ button that plays a ~5 s sample: "Hey, I'm Adam.
+This is a lake. This is a pond. How are they different?" One plays at a time, the button turns into ■ while it plays,
+and closing the picker stops it. The samples live in `input/general/voice/free-samples/<id>.mp3` (64 kbps mono, ~40 KB
+each), so they play before the free voice is installed. `./scripts/free-voice-samples.sh` remakes them — run it after
+adding a voice to `FREE_VOICES` (`app/src/shared/types.ts`).
+
 ## How it was checked
 - `node scripts/voice-needed.test.mjs`, `node scripts/voice-take.test.mjs`, `cd app && npm test` (voiceEngine).
 - End to end on a copy of celsius-fahrenheit-km-miles: switching to the free voice (Adam) made a 37.6 s take with all
