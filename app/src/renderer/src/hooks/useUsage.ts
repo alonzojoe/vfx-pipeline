@@ -52,11 +52,11 @@ export function useUsage() {
     return () => window.removeEventListener('focus', back)
   }, [refresh])
 
-  // a voice / make run spends ElevenLabs credits: read the new balance when it ends
+  // a voice / revoice / make run spends ElevenLabs credits: read the new balance when it ends
   useEffect(() => {
     const spending = new Set<string>()
     return window.api.onRun((e) => {
-      if (e.type === 'start' && (e.kind === 'voice' || e.kind === 'make')) spending.add(e.runId)
+      if (e.type === 'start' && (e.kind === 'voice' || e.kind === 'revoice' || e.kind === 'make')) spending.add(e.runId)
       if (e.type === 'exit' && spending.delete(e.runId)) void refresh('eleven')
     })
   }, [refresh])

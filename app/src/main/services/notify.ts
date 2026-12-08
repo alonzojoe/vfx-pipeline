@@ -25,7 +25,7 @@ export function notifyRunEnd(win: BrowserWindow, root: string, kind: RunKind, pr
     win.show()
     win.focus()
   }
-  if (kind === 'voice') {
+  if (kind === 'voice' || kind === 'revoice') {
     title = ok ? 'Reel ready to watch' : 'Voice failed'
     body = ok ? `${project}: voice and preview are ready — press play.` : `${project}: the voice could not be made. Open the app for the log.`
   } else if (kind === 'setup-voice') {

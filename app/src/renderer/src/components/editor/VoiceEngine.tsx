@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, ChevronDown, ChevronUp, Mic, Play, Square } from 'lucide-react'
+import { AudioLines, ChevronDown, ChevronUp, Mic, Play, RefreshCw, Square } from 'lucide-react'
 import { FEATURED_FREE_VOICES, FREE_VOICE_GROUPS, FREE_VOICES } from '../../../../shared/types'
 import type { VoiceChoice, VoiceInfo } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
@@ -209,18 +209,37 @@ function costLine(info: VoiceInfo | null, c: VoiceChoice, hasVoice: boolean): st
   return `Makes a new ElevenLabs take — about ${credits(info?.chars ?? 0)} credits (the bar beside Zoom shows what is left).`
 }
 
-/** Title bar: "ElevenLabs ▾" / "Free · Michael ▾" → a popover to switch the open reel's voice, with the cost shown first. */
+/** What "Regenerate voice" / "Make voice" will do and cost, in one sentence. */
+function regenLine(info: VoiceInfo | null, c: VoiceChoice, hasVoice: boolean): string {
+  const who = c.engine === 'free' ? freeName(c.freeVoice) : info?.elevenName ?? 'ElevenLabs'
+  const cost =
+    c.engine === 'free'
+      ? `free, under a minute on your Mac${info && !info.installed ? ' (installs the free voice first, ~700 MB)' : ''}`
+      : `about ${credits(info?.chars ?? 0)} ElevenLabs credits (the bar beside Zoom shows what is left)`
+  return hasVoice
+    ? `Regenerate makes a fresh take with ${who} — ${cost}. The reel is rebuilt to the new timings.`
+    : `This reel has no voice yet. Make voice records it with ${who} — ${cost}.`
+}
+
+/** Title bar: "ElevenLabs ▾" / "Free · Michael ▾" → a popover to switch the open reel's voice, with the cost shown first,
+ * and to regenerate (or make a missing) take of the current voice. */
 export function VoiceEngineSwitch({
   info,
   hasVoice,
   disabled,
   onUse,
+  onRegenerate,
+  canVoice = false,
   openSignal = 0
 }: {
   info: VoiceInfo | null
   hasVoice: boolean
   disabled?: boolean
   onUse: (c: VoiceChoice) => void
+  /** a new take of the current voice (or the first one when the reel has none) */
+  onRegenerate?: () => void
+  /** the reel has a script to voice (not a draft) */
+  canVoice?: boolean
   /** bump it to open the popover from elsewhere (the chat box's "Change voice") */
   openSignal?: number
 }): JSX.Element {
@@ -264,33 +283,49 @@ export function VoiceEngineSwitch({
           setPick(current)
           setOpen((o) => !o)
         }}
-        className="flex h-8 items-center gap-1.5 rounded-lg border border-input bg-surface-2 px-2.5 text-xs font-medium hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
+        className="relative flex h-8 items-center gap-1.5 rounded-lg border border-input bg-surface-2 px-2.5 text-xs font-medium hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <AudioLines className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
         <span className="whitespace-nowrap">{current.engine === 'free' ? `Free · ${freeName(current.freeVoice)}` : 'ElevenLabs'}</span>
         <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+        {canVoice && !hasVoice && (
+          <span title="No voice yet — open to make it" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background" />
+        )}
       </button>
       {open && (
         <div role="dialog" aria-label="Voice for this reel" className="absolute right-0 top-10 z-50 flex w-[340px] flex-col gap-3 rounded-xl border border-input bg-popover p-3 shadow-2xl">
           <div className="text-sm font-semibold">Voice for this reel</div>
           <VoicePicker value={pick} onChange={setPick} info={info} />
           <p className="rounded-lg bg-surface-2 px-2.5 py-2 text-[11.5px] leading-snug text-muted-foreground">
-            {same ? 'This is the voice the reel uses now.' : costLine(info, pick, hasVoice)}
+            {!same ? costLine(info, pick, hasVoice) : canVoice && onRegenerate ? regenLine(info, current, hasVoice) : 'This is the voice the reel uses now.'}
           </p>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button
-              size="sm"
-              disabled={same}
-              onClick={() => {
-                setOpen(false)
-                onUse(pick)
-              }}
-            >
-              {needsInstall ? 'Install & use' : `Use ${pick.engine === 'free' ? freeName(pick.freeVoice) : 'ElevenLabs'}`}
-            </Button>
+            {same && canVoice && onRegenerate ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setOpen(false)
+                  onRegenerate()
+                }}
+              >
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                {hasVoice ? 'Regenerate voice' : 'Make voice'}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={same}
+                onClick={() => {
+                  setOpen(false)
+                  onUse(pick)
+                }}
+              >
+                {needsInstall ? 'Install & use' : `Use ${pick.engine === 'free' ? freeName(pick.freeVoice) : 'ElevenLabs'}`}
+              </Button>
+            )}
           </div>
         </div>
       )}
