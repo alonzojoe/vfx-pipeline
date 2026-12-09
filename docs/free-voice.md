@@ -63,6 +63,13 @@ With Free voice picked, the chat box shows one line, like the ElevenLabs one: "M
 Change voice". ▶ plays the picked voice; **Change voice** opens the title-bar voice popover (six voices, ▶ samples,
 More voices), and the line follows what you pick there.
 
+## Regenerate voice
+The title-bar voice popover has **Regenerate voice** when the picked voice is the one the reel uses: a fresh take
+(`revoice` run = `voice-take.mjs --force` → `voice-fx.mjs` → `build.mjs`), cost shown first — free with the free
+voice, about N credits with ElevenLabs. A reel with no voice yet shows an orange dot on the voice button and the
+button says **Make voice** (the free voice installs first if it isn't on the Mac). A chat reply on a reel with no
+voice also makes it, even when the chat changed nothing — a reel used to stay silent after a failed install.
+
 ## Speed
 Both engines use the reel's `script.json` `"voice": {"speed"}` (1.08 by default), and they land at the same pace: on
 celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) take 37.6 s for the same 101 words
