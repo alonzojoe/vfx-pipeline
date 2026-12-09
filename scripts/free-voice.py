@@ -84,7 +84,7 @@ def main():
     text = re.sub(r'\s+', ' ', open(a.text, encoding='utf8').read()).strip()
     kokoro = Kokoro(os.path.join(MODELS, 'kokoro-v1.0.onnx'), os.path.join(MODELS, 'voices-v1.0.bin'))
     if a.voice not in kokoro.get_voices():
-        sys.exit(f'unknown free voice "{a.voice}" (try: am_michael, am_adam, am_liam, am_onyx, am_puck, bm_george)')
+        sys.exit(f'unknown free voice "{a.voice}" (English voices: am_* / bm_* men, af_* / bf_* women, e.g. am_michael)')
     rec = sherpa_onnx.OfflineRecognizer.from_transducer(
         encoder=f'{PARAKEET}/encoder.int8.onnx', decoder=f'{PARAKEET}/decoder.int8.onnx', joiner=f'{PARAKEET}/joiner.int8.onnx',
         tokens=f'{PARAKEET}/tokens.txt', model_type='nemo_transducer')
