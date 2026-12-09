@@ -141,12 +141,12 @@ export default function App(): JSX.Element {
     const name = currentRef.current
     await vfx.loadProjects()
     if (!ok || !name) return
-    // a revision on an existing reel: make.sh --no-render rebuilds, and re-makes the voice only if the words changed
+    // a revision on an existing reel: the voice run rebuilds, and makes a new take only if the words changed
     if (!newReel) {
-      if (edited && !runs.active) {
-        const p = await window.api.getProject(name)
-        if (p.lines.length) runs.start('voice', name) // make.sh --no-render: makes a missing voice, re-voices only if the words changed
-      }
+      if (runs.active) return
+      const p = await window.api.getProject(name)
+      // edited → new take only if the words changed; no voice yet (a failed run, an install done by hand) → make it
+      if (p.lines.length && (edited || !p.hasVoice)) runs.start('voice', name)
       return
     }
     const p = await window.api.getProject(name)
