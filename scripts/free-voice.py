@@ -52,6 +52,55 @@ def chunks(text):
     return [c for c in out + [cur] if c]
 
 
+# Pauses the script's punctuation asks for (seconds of silence after the word). Kokoro barely stops at a comma (0.01–
+# 0.09 s) and gives "…" anything from 0.04 to 0.40 s, so "Same storm, new ocean, new name… the tornado's the odd one
+# out" ran together. Each is padded up to its pause at the quietest spot before the next word; the voice itself is
+# untouched and the word timings move with it. Script writers: commas and "…" are how you place a breath.
+PAUSES = {',': 0.18, ';': 0.22, ':': 0.22, '…': 0.38, '?': 0.32}
+
+
+def punct_pause(word):
+    w = word.rstrip('"\')”’')
+    return PAUSES['…'] if w.endswith(('…', '...')) else PAUSES.get(w[-1:], 0)
+
+
+def add_pauses(audio, sr, words, start, end):
+    """stretch the silence after , ; : … and a mid-beat ? to PAUSES; returns audio, start, end (seconds)"""
+    hop = int(0.01 * sr)
+    out, last, shift = [], 0, 0.0
+    start, end = list(start), list(end)
+    for i in range(len(words) - 1):
+        want = punct_pause(words[i])
+        if not want:
+            continue
+        s0, s1 = start[i] - shift, start[i + 1] - shift  # back in the original audio's time
+        lo, hi = max(s0 + 0.08, s1 - 0.35), s1 + 0.02
+        a, b = int(lo * sr), min(len(audio), int(hi * sr))
+        if b - a < 2 * hop:
+            continue
+        frames = [np.sqrt(np.mean(audio[k:k + hop] ** 2)) for k in range(a, b - hop, hop)]
+        cut = a + int(np.argmin(frames)) * hop + hop // 2
+        quiet = np.abs(audio) < 0.01  # silence already there around the cut
+        l = cut
+        while l > a and quiet[l - 1]:
+            l -= 1
+        r = cut
+        while r < len(audio) - 1 and r < b and quiet[r]:
+            r += 1
+        pad = want - (r - l) / sr
+        if pad <= 0.01:
+            continue
+        out += [audio[last:cut], np.zeros(int(pad * sr), dtype=audio.dtype)]
+        last = cut
+        end[i] = min(end[i], cut / sr + shift)
+        for j in range(i + 1, len(words)):
+            start[j] += pad
+            end[j] += pad
+        shift += pad
+    out.append(audio[last:])
+    return np.concatenate(out), start, end
+
+
 def norm(w):
     return re.sub(r'[^a-z0-9]', '', w.lower())
 
@@ -124,9 +173,10 @@ def main():
         loud = np.where(np.abs(audio) > 0.01)[0]
         if len(loud):  # trim the model's own silence, keep a breath at both ends
             audio = audio[max(0, loud[0] - int(0.02 * sr)): loud[-1] + int(0.06 * sr)]
-        length = len(audio) / sr
         sw = line.split()
-        start, end = time_words(sw, heard_words(rec, audio, sr), length)
+        start, end = time_words(sw, heard_words(rec, audio, sr), len(audio) / sr)
+        audio, start, end = add_pauses(audio, sr, sw, start, end)
+        length = len(audio) / sr
         words += [{'word': w, 'start': round(t + s, 3), 'end': round(t + e, 3)} for w, s, e in zip(sw, start, end)]
         gap = 0.28 if line.endswith('?') or i == 0 else 0.2 if line.endswith('!') else 0.16  # a beat after the hook and questions
         parts += [audio, np.zeros(int(gap * sr), dtype=audio.dtype)]
