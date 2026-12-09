@@ -22,7 +22,10 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
 
 1. **Choose per reel:** ElevenLabs (Liam) **or** Free voice (Kokoro). **ElevenLabs is the default** for every reel.
 2. **When creating a reel:** the new-reel box (where the script is pasted) has a **Voice** switch — ElevenLabs |
-   Free voice. Free voice shows six voices to pick: Michael (default), Adam, Liam, Onyx, Puck, George. The line under it
+   Free voice. Free voice shows all 28 English Kokoro voices to pick, grouped US men (Michael is the default), UK men, US women and
+   UK women, in a scrolling list. The picker shows six first (Michael, Adam, Liam, Onyx, Puck, George — plus the picked voice if
+   it's another); **More voices · 22** opens all 28 and **Fewer voices** folds them back. (It started with six; all 28
+   since December 9, 2026.) The line under it
    says the cost: "about 650 credits per take" or "runs on your Mac · no credits".
 3. **For an open reel:** the title bar's voice group gets a button in front of Warm · Clear · Raw showing the reel's
    voice ("ElevenLabs ▾" / "Free · Michael ▾"). It opens a box to switch engine and voice; the box says what the switch
