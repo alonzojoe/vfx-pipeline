@@ -70,6 +70,20 @@ voice, about N credits with ElevenLabs. A reel with no voice yet shows an orange
 button says **Make voice** (the free voice installs first if it isn't on the Mac). A chat reply on a reel with no
 voice also makes it, even when the chat changed nothing — a reel used to stay silent after a failed install.
 
+## How the free voice speaks (pace and lift)
+Kokoro used to speak the script one sentence at a time (and cut at every "…"). A short line said on its own comes out
+like the end of a speech — slow and flat — so on hurricane-typhoon-tornado-cyclone the intro was lively but "This is a
+hurricane." / "This is a tornado." dragged at 2.7 words/s (ElevenLabs reels: 3.3–4.0). `scripts/free-voice.py` now
+speaks in beats (`chunks()`):
+- sentences are packed into beats of up to 200 characters, and "…" is a pause inside a sentence, not a cut;
+- a beat ends after the hook and after an exclamation;
+- real questions ("What's the difference?") and short statements ("This is a cyclone.") are said on their own — packed
+  into a beat they went flat — and 1.25× faster (`SHORT_BOOST`), because Kokoro drags a short line said alone;
+- a quick question ("A cyclone?", "My trick?") runs straight into its answer.
+
+Measured on that reel (Liam, speed 1.08): short lines 2.73 → 3.70 words/s with the same pitch movement, the take
+49.3 → 44.4 s, the intro unchanged. Older free takes keep their sound until you press **Regenerate voice**.
+
 ## Speed
 Both engines use the reel's `script.json` `"voice": {"speed"}` (1.08 by default), and they land at the same pace: on
 celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) take 37.6 s for the same 101 words
