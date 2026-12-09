@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, ChevronDown, Mic, Play, Square } from 'lucide-react'
-import { FREE_VOICES } from '../../../../shared/types'
+import { AudioLines, ChevronDown, ChevronUp, Mic, Play, Square } from 'lucide-react'
+import { FEATURED_FREE_VOICES, FREE_VOICE_GROUPS, FREE_VOICES } from '../../../../shared/types'
 import type { VoiceChoice, VoiceInfo } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -37,10 +37,59 @@ function useSample(): [string | null, (id: string) => void] {
   return [playing, toggle]
 }
 
+type FreeVoice = (typeof FREE_VOICES)[number]
+
+/** One free voice: pick it (radio) + ▶ hear its sample */
+function VoiceTile({ v, picked, playing, onPick, onHear }: { v: FreeVoice; picked: boolean; playing: boolean; onPick: () => void; onHear: () => void }): JSX.Element {
+  return (
+    <div className="relative">
+      <button
+        role="radio"
+        aria-checked={picked}
+        onClick={onPick}
+        className={cn(
+          'h-8 w-full truncate rounded-lg border border-input bg-background pl-2 pr-8 text-left text-xs font-medium transition-colors hover:border-primary/60',
+          picked && 'border-primary bg-primary/10 ring-1 ring-primary'
+        )}
+      >
+        {v.name}
+      </button>
+      <button
+        aria-label={playing ? `Stop ${v.name}` : `Hear ${v.name}`}
+        title={playing ? 'Stop' : `Hear ${v.name}`}
+        onClick={onHear}
+        className={cn(
+          'absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground',
+          playing && 'bg-primary text-primary-foreground'
+        )}
+      >
+        {playing ? <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> : <Play className="ml-px h-3 w-3 fill-current" aria-hidden="true" />}
+      </button>
+    </div>
+  )
+}
+
 /** Engine segmented control + one line on what it costs + the free voices — used in the new-reel composer and the title bar. */
 export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onChange: (c: VoiceChoice) => void; info: VoiceInfo | null }): JSX.Element {
   const free = value.engine === 'free'
   const [playing, toggle] = useSample()
+  // the 6 featured voices first (plus the picked one if it's another); "More voices" opens all 28, by group
+  const [more, setMore] = useState(false)
+  const featured = FREE_VOICES.filter((v) => (FEATURED_FREE_VOICES as readonly string[]).includes(v.id) || v.id === value.freeVoice)
+  const tile = (v: FreeVoice): JSX.Element => (
+    <VoiceTile
+      key={v.id}
+      v={v}
+      picked={value.freeVoice === v.id}
+      playing={playing === v.id}
+      onPick={() => onChange({ ...value, freeVoice: v.id })}
+      onHear={() => toggle(v.id)}
+    />
+  )
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (more) list.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [more])
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
@@ -71,35 +120,35 @@ export function VoicePicker({ value, onChange, info }: { value: VoiceChoice; onC
             Runs on your Mac · <b className="font-semibold text-emerald-700 dark:text-emerald-400">no credits</b> · captions timed by Parakeet · ▶ to hear a voice
             {info && !info.installed && <> · installs once (~700 MB)</>}
           </p>
-          <div role="radiogroup" aria-label="Free voice" className="grid grid-cols-3 gap-1.5">
-            {FREE_VOICES.map((v) => (
-              <div key={v.id} className="relative">
-                <button
-                  role="radio"
-                  aria-checked={value.freeVoice === v.id}
-                  onClick={() => onChange({ ...value, freeVoice: v.id })}
-                  className={cn(
-                    'w-full rounded-lg border border-input bg-background py-1.5 pl-2 pr-8 text-left transition-colors hover:border-primary/60',
-                    value.freeVoice === v.id && 'border-primary bg-primary/10 ring-1 ring-primary'
-                  )}
-                >
-                  <span className="block text-xs font-medium">{v.name}</span>
-                  <span className="block text-[10.5px] text-muted-foreground">{v.about}</span>
-                </button>
-                <button
-                  aria-label={playing === v.id ? `Stop ${v.name}` : `Hear ${v.name}`}
-                  title={playing === v.id ? 'Stop' : `Hear ${v.name}`}
-                  onClick={() => toggle(v.id)}
-                  className={cn(
-                    'absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground',
-                    playing === v.id && 'bg-primary text-primary-foreground'
-                  )}
-                >
-                  {playing === v.id ? <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> : <Play className="ml-px h-3 w-3 fill-current" aria-hidden="true" />}
-                </button>
-              </div>
-            ))}
-          </div>
+          {more ? (
+            <div ref={list} role="radiogroup" aria-label="Free voice" className="-mr-1 flex max-h-56 flex-col gap-2 overflow-y-auto pr-1">
+              {FREE_VOICE_GROUPS.map((g) => (
+                <div key={g} role="group" aria-label={g}>
+                  <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
+                  <div className="grid grid-cols-3 gap-1.5">{FREE_VOICES.filter((v) => v.group === g).map(tile)}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div role="radiogroup" aria-label="Free voice" className="grid grid-cols-3 gap-1.5">
+              {featured.map(tile)}
+            </div>
+          )}
+          <button
+            aria-expanded={more}
+            onClick={() => setMore((m) => !m)}
+            className="flex items-center gap-1 self-start rounded-md px-1 text-[11.5px] font-medium text-primary hover:underline"
+          >
+            {more ? (
+              <>
+                Fewer voices <ChevronUp className="h-3 w-3" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                More voices · {FREE_VOICES.length - featured.length} <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              </>
+            )}
+          </button>
         </>
       ) : (
         <p className="text-[11.5px] leading-snug text-muted-foreground">
