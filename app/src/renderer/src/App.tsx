@@ -46,7 +46,8 @@ export default function App(): JSX.Element {
   const pendingVoice = useRef<string | null>(null)
   // the free voice picked but not installed yet: install it first (setup-voice run), then voice this reel
   const installFirst = useRef(false)
-  const voiceAfterInstall = useRef<string | null>(null)
+  // after the install: which reel to voice, and how (a normal take, or Regenerate's forced one)
+  const voiceAfterInstall = useRef<{ project: string; kind: 'voice' | 'revoice' } | null>(null)
   // a timeline edit made while another run was busy: build it as soon as that run ends
   const pendingBuild = useRef<string | null>(null)
   const runs = useRuns((run) => {
@@ -58,15 +59,15 @@ export default function App(): JSX.Element {
       pendingVoice.current = null
       if (run.code === 0 && installFirst.current) {
         installFirst.current = false
-        voiceAfterInstall.current = run.project
+        voiceAfterInstall.current = { project: run.project, kind: 'voice' }
         return void runs.start('setup-voice', run.project)
       }
       if (run.code === 0) return void runs.start('voice', run.project)
     }
     if (run.kind === 'setup-voice') {
-      const p = voiceAfterInstall.current
+      const next = voiceAfterInstall.current
       voiceAfterInstall.current = null
-      if (run.code === 0 && p) return void runs.start('voice', p)
+      if (run.code === 0 && next) return void runs.start(next.kind, next.project)
     }
     if (pendingBuild.current) {
       const p = pendingBuild.current
@@ -190,10 +191,22 @@ export default function App(): JSX.Element {
     if (summary?.draft) setNewVoice(c) // a draft: the composer shows the same choice
     if (!i || summary?.draft || !project?.lines.length) return
     if (c.engine === 'free' && !i.installed) {
-      voiceAfterInstall.current = name
+      voiceAfterInstall.current = { project: name, kind: 'voice' }
       return void runs.start('setup-voice', name)
     }
     runs.start('voice', name)
+  })
+  // Regenerate voice (title-bar voice popover): a fresh take of the current voice — or the first one if the reel has
+  // none; the free voice installs itself first when it isn't on this Mac
+  const onRegenerateVoice = useStable((): void => {
+    const name = vfx.current
+    if (!name || runs.active || summary?.draft || !project?.lines.length) return
+    const kind = project.hasVoice ? 'revoice' : 'voice'
+    if (engine.info?.engine === 'free' && !engine.info.installed) {
+      voiceAfterInstall.current = { project: name, kind }
+      return void runs.start('setup-voice', name)
+    }
+    runs.start(kind, name)
   })
   // the composer's picker on a draft: kept for the first take and saved in the draft's script.json right away
   const onNewVoice = useStable((c: VoiceChoice): void => {
@@ -266,6 +279,8 @@ export default function App(): JSX.Element {
           voice={engine.info}
           onVoiceEngine={onVoiceEngine}
           voiceOpen={voiceOpen}
+          onRegenerateVoice={onRegenerateVoice}
+          canVoice={!!project?.lines.length && !summary?.draft}
         />
         <div className="flex min-h-0 flex-1">
           <MediaBin project={vfx.current} media={vfx.media} onImported={vfx.reload} onNew={newReel} />

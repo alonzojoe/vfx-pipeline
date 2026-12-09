@@ -34,6 +34,10 @@ type Props = {
   onVoiceEngine: (c: VoiceChoice) => void
   /** bumped by the chat box's "Change voice" to open the voice popover */
   voiceOpen: number
+  /** Regenerate voice (or Make voice when the reel has none) */
+  onRegenerateVoice: () => void
+  /** the open reel has a script to voice (not a draft) */
+  canVoice: boolean
 }
 
 function Stage({ label, state }: { label: string; state: StageState }): JSX.Element {
@@ -204,7 +208,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
   )
 }
 
-export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen }: Props): JSX.Element {
+export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen, onRegenerateVoice, canVoice }: Props): JSX.Element {
   const ready = !!project && !project.draft
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
@@ -230,7 +234,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
 
       <ThemeSwitch />
       <div className="flex items-center gap-1.5" aria-label="Voice">
-        <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} />
+        <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
         <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
       </div>
 
