@@ -84,6 +84,15 @@ speaks in beats (`chunks()`):
 Measured on that reel (Liam, speed 1.08): short lines 2.73 → 3.70 words/s with the same pitch movement, the take
 49.3 → 44.4 s, the intro unchanged. Older free takes keep their sound until you press **Regenerate voice**.
 
+## Pauses at commas, "…" and questions
+Kokoro barely stops at a comma (0.01–0.09 s) and gives "…" anything from 0.04 to 0.40 s, so a line like "My trick?
+Same storm, new ocean, new name… the tornado's the odd one out." ran together with no feeling. After Kokoro speaks a
+beat, `add_pauses()` finds the quietest spot right after each `,` `;` `:` `…` and mid-beat `?` and stretches the
+silence to `PAUSES` (comma 0.18 s, `;`/`:` 0.22 s, `…` 0.38 s, `?` 0.32 s) — the voice itself is untouched and the
+word timings move with it. On the hurricane reel: "trick?" 0.05 → 0.32 s, "storm," / "ocean," 0.04 / 0.01 → 0.17 /
+0.19 s, "name…" 0.17 → 0.41 s; re-hearing the finished take, every caption starts within 32 ms (median, worst
+165 ms) of its spoken word. Script writers place the breaths: BRAND.md "Punctuation is timing".
+
 ## Speed
 Both engines use the reel's `script.json` `"voice": {"speed"}` (1.08 by default), and they land at the same pace: on
 celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) take 37.6 s for the same 101 words
