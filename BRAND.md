@@ -134,6 +134,10 @@ No other colors for brand elements. No gradients except inside mock bank cards.
 - **Emotion comes from the voice settings + the script, not the effects:** Liam at stability 0.3 / style 0.5 /
   speed 1.08 (more expressive, not rushed), and lines written with feeling — contractions, "!" on the surprising
   example, "…" before a reveal, real question marks.
+- **Punctuation is timing:** a comma is a small breath (~0.2 s), "…" a longer beat (~0.4 s), a "?" inside a line a
+  short stop (~0.3 s). ElevenLabs reads them naturally; the free voice pads them to exactly that
+  (`scripts/free-voice.py` `PAUSES`). Use them to give a line rhythm and feeling — "My trick? Same storm, new ocean,
+  new name… the tornado's the odd one out." — but not in every line: at most one "…" per line, or it drags.
 - **New reels use library sounds only** (uisfx CC0 + earshot renders, `input/general/sfx/LICENSES.md`): Joe's 6
   downloaded SFX have unknown sources (Content ID risk for YPP), so they stay only in the older reels.
   Whoosh on scene changes, riser into the CTA, rotate variants so nothing repeats twice in a row; pick a different

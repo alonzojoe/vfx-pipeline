@@ -53,6 +53,9 @@ Rules:
 - Write for the ear, with feeling: contractions ("it's", "that's"), a "!" on the surprising example, "…" for a
   beat before a reveal, real question marks. The ElevenLabs voice turns punctuation into tone, so a flat script
   sounds robotic. No ALL CAPS, no emoji in spoken lines.
+- Punctuation is timing, in both voices: a comma = a small breath (~0.2 s), "…" = a longer beat (~0.4 s), a "?" inside
+  a line = a short stop (~0.3 s). Place them where Joe would breathe — lists and the Joe's tip line especially
+  ("Same storm, new ocean, new name… the tornado's the odd one out.") — at most one "…" per line.
 - Short lines, one `react` sticker per line picked by meaning (BRAND.md §6); pointing stickers on show/focus lines.
 - SFX: library sounds only (uisfx CC0 + earshot); pick a different uisfx style / earshot family than the previous reel.
 - Run `node scripts/originality.mjs <project>` (YouTube's repetitive / mass-produced rules vs every earlier reel) and
