@@ -114,6 +114,9 @@ export default function App(): JSX.Element {
   const [newKey, setNewKey] = useState(0)
   // the new reel's voice, picked in the chat composer — ElevenLabs unless Joe picks the free voice
   const [newVoice, setNewVoice] = useState<VoiceChoice>({ engine: 'elevenlabs', freeVoice: DEFAULT_FREE_VOICE })
+  // the chat box's "Change voice" opens the title-bar voice popover
+  const [voiceOpen, setVoiceOpen] = useState(0)
+  const onChangeVoice = useStable(() => setVoiceOpen((n) => n + 1))
   const newReel = useStable(async (): Promise<void> => {
     setNewVoice({ engine: 'elevenlabs', freeVoice: DEFAULT_FREE_VOICE })
     const name = await window.api.createProject()
@@ -262,6 +265,7 @@ export default function App(): JSX.Element {
           onVoiceFx={onVoiceFx}
           voice={engine.info}
           onVoiceEngine={onVoiceEngine}
+          voiceOpen={voiceOpen}
         />
         <div className="flex min-h-0 flex-1">
           <MediaBin project={vfx.current} media={vfx.media} onImported={vfx.reload} onNew={newReel} />
@@ -278,6 +282,7 @@ export default function App(): JSX.Element {
                 voiceChoice={newVoice}
                 voiceInfo={engine.info}
                 onVoiceChoice={onNewVoice}
+                onChangeVoice={onChangeVoice}
                 preview={preview}
                 onRenamed={onRenamed}
                 onDone={onChatDone}
