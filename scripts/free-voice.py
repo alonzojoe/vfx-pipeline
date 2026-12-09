@@ -20,8 +20,36 @@ ASR_RATE = 16000
 
 
 def sentences(text):
-    """split after . ! ? … keeping every word exactly as written (the builder matches words by position)"""
-    return [s for s in re.split(r'(?<=[.!?…])\s+', text.strip()) if s]
+    """split after . ! ? keeping every word exactly as written (the builder matches words by position); a "…" is a
+    pause inside the sentence, not an end"""
+    return [s for s in re.split(r'(?<=[.!?])\s+', text.strip()) if s]
+
+
+SHORT_BOOST = 1.25  # speed × for a beat of five words or fewer
+CHUNK = 200  # characters Kokoro speaks in one go: enough context for natural pace, well under its 510-phoneme batch
+
+
+def chunks(text):
+    """Kokoro speaks whole beats, not lone sentences: a short sentence said on its own comes out slow and flat (it
+    sounds like the end of a speech), while "This is a hurricane. This is a typhoon. What's the difference?" said in
+    one go keeps the pace of ElevenLabs, which voices the whole script at once. A beat ends after the hook or an
+    exclamation. Real questions ("What's the difference?") and short statements ("This is a cyclone.") are said on
+    their own so they keep their lift — packed into a beat they went flat — and SHORT_BOOST faster, because Kokoro
+    drags a short line said alone. A quick question ("A cyclone?", "My trick?") runs straight into its answer.
+    Measured on hurricane-typhoon-tornado-cyclone (Liam): short lines 2.7 → 3.7 words/s (ElevenLabs reels: 3.3–4.0)
+    with the same pitch movement, take 49.3 → 44.4 s (docs/free-voice.md).
+    Beats longer than CHUNK characters are split at a sentence end."""
+    out, cur = [], ''
+    for i, s in enumerate(sentences(text)):
+        alone = (s.endswith('?') and len(s) >= 15) or (len(s.split()) <= 5 and not s.endswith('?'))
+        if cur and (alone or len(cur) + 1 + len(s) > CHUNK):
+            out.append(cur)
+            cur = ''
+        cur = f'{cur} {s}'.strip()
+        if i == 0 or s.endswith('!') or alone:
+            out.append(cur)
+            cur = ''
+    return [c for c in out + [cur] if c]
 
 
 def norm(w):
@@ -90,8 +118,9 @@ def main():
         tokens=f'{PARAKEET}/tokens.txt', model_type='nemo_transducer')
 
     parts, words, t, sr = [], [], 0.0, 24000
-    for i, line in enumerate(sentences(text)):
-        audio, sr = kokoro.create(line, voice=a.voice, speed=a.speed, lang='en-gb' if a.voice.startswith('b') else 'en-us')
+    for i, line in enumerate(chunks(text)):
+        speed = a.speed * (SHORT_BOOST if len(line.split()) <= 5 else 1)
+        audio, sr = kokoro.create(line, voice=a.voice, speed=min(speed, 2.0), lang='en-gb' if a.voice.startswith('b') else 'en-us')
         loud = np.where(np.abs(audio) > 0.01)[0]
         if len(loud):  # trim the model's own silence, keep a breath at both ends
             audio = audio[max(0, loud[0] - int(0.02 * sr)): loud[-1] + int(0.06 * sr)]
@@ -99,7 +128,7 @@ def main():
         sw = line.split()
         start, end = time_words(sw, heard_words(rec, audio, sr), length)
         words += [{'word': w, 'start': round(t + s, 3), 'end': round(t + e, 3)} for w, s, e in zip(sw, start, end)]
-        gap = 0.28 if line.endswith('?') or i == 0 else 0.14  # a beat after the hook and after questions
+        gap = 0.28 if line.endswith('?') or i == 0 else 0.2 if line.endswith('!') else 0.16  # a beat after the hook and questions
         parts += [audio, np.zeros(int(gap * sr), dtype=audio.dtype)]
         t += length + gap
         print(f'  {i + 1:>2}. {length:5.2f}s  {line[:70]}', flush=True)
