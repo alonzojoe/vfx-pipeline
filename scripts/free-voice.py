@@ -57,6 +57,7 @@ def chunks(text):
 # out" ran together. Each is padded up to its pause at the quietest spot before the next word; the voice itself is
 # untouched and the word timings move with it. Script writers: commas and "…" are how you place a breath.
 PAUSES = {',': 0.18, ';': 0.2, ':': 0.2, '…': 0.3, '?': 0.28}  # close together, so the rhythm stays even
+JOIN = 0.05  # seconds between words with no punctuation: Kokoro sometimes hesitates there ("A │ cyclone?" 0.13 s)
 FADE_OUT, FADE_IN = 0.035, 0.010  # seconds: the word before a pause trails off, the next one starts softly
 
 # No pitch processing: every line is Kokoro's own voice. Lifting "!" lines and steering questions with rubberband (Dec
@@ -76,9 +77,7 @@ def add_pauses(audio, sr, words, start, end):
     out, last, shift = [], 0, 0.0
     start, end = list(start), list(end)
     for i in range(len(words) - 1):
-        want = punct_pause(words[i])
-        if not want:
-            continue
+        want = punct_pause(words[i]) or JOIN  # no punctuation: only ever trimmed, never padded
         s0, s1 = start[i] - shift, start[i + 1] - shift  # back in the original audio's time
         lo, hi = max(s0 + 0.08, s1 - 0.35), s1 + 0.02
         a, b = int(lo * sr), min(len(audio), int(hi * sr))
@@ -100,8 +99,8 @@ def add_pauses(audio, sr, words, start, end):
             r += hop
         l, r = max(l, last), min(r, len(audio))
         pad = want - (r - l) / sr
-        if pad < -0.05:  # Kokoro's own silence is too long (a 0.43 s "…" next to 0.33 s ones): trim its middle
-            pad += 0.04  # keep a 40 ms margin: never trim below the pause it should be
+        if pad < -0.05:  # Kokoro's own silence is too long (a hesitation between words is ≥ 0.10 s) (a 0.43 s "…" next to 0.33 s ones): trim its middle
+            pad += 0.04 if want != JOIN else 0.0  # a 40 ms margin: never trim below the pause it should be
             cut_n = int(-pad * sr)
             a0 = (l + r) // 2 - cut_n // 2
             out.append(audio[last:a0])
@@ -112,7 +111,7 @@ def add_pauses(audio, sr, words, start, end):
                 end[j] += pad
             shift += pad
             continue
-        if pad <= 0.01:
+        if pad <= 0.01 or want == JOIN:
             continue
         # Kokoro often runs words together ("storm new"), so the cut can land while the voice still sounds: let the
         # word trail off (FADE_OUT) and the next one come in softly (FADE_IN) instead of chopping them
@@ -197,7 +196,8 @@ def main():
         tokens=f'{PARAKEET}/tokens.txt', model_type='nemo_transducer')
 
     parts, words, t, sr = [], [], 0.0, 24000
-    for i, line in enumerate(chunks(text)):
+    beats = chunks(text)
+    for i, line in enumerate(beats):
         speed = a.speed * (SHORT_BOOST if len(line.split()) <= 5 else 1)
         audio, sr = kokoro.create(line, voice=a.voice, speed=min(speed, 2.0), lang='en-gb' if a.voice.startswith('b') else 'en-us')
         loud = np.where(np.abs(audio) > 0.01)[0]
@@ -208,7 +208,9 @@ def main():
         audio, start, end = add_pauses(audio, sr, sw, start, end)
         length = len(audio) / sr
         words += [{'word': w, 'start': round(t + s, 3), 'end': round(t + e, 3)} for w, s, e in zip(sw, start, end)]
-        gap = 0.28 if line.endswith('?') else 0.22  # one even gap between lines, a beat more after a question
+        nxt = beats[i + 1] if i + 1 < len(beats) else ''
+        short = len(line.split()) <= 5 and len(nxt.split()) <= 5 and not line.endswith('?')
+        gap = 0.28 if line.endswith('?') else 0.12 if short else 0.22  # short lines in a row flow; a beat after a question
         parts += [audio, np.zeros(int(gap * sr), dtype=audio.dtype)]
         t += length + gap
         print(f'  {i + 1:>2}. {length:5.2f}s  {line[:70]}', flush=True)
