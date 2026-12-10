@@ -52,9 +52,9 @@ trims it again. **Check:** `review.sh` seam list + no sample jump > 2× the spee
 (166 → 80 Hz): the question sounded like a statement.
 
 **Fix (`emotion()`, ffmpeg rubberband — same length and timbre, so timings don't move):**
-- a sentence ending in "!" is lifted 1.5 semitones (`EXCITED`);
 - the last word of a question is steered by its real pitch (`pitch_track()`) to end 2 semitones above where it
-  started (`ASK`), never more than 7 semitones of correction (`MAX_SHIFT`), so it never sounds processed.
+  started (`ASK`), at most 4 semitones of correction (`MAX_SHIFT`; 7 at first, lowered on Dec 10);
+- a sentence ending in "!" was lifted 1.5 semitones too — **removed the same day, see §7**.
 
 | question word | before (start → end) | after |
 |---|---|---|
@@ -77,8 +77,32 @@ be excited (~3 per reel), questions that really ask.
 Like and Follow chips now rise in from below the caption band with a small overshoot, then float up and away (the +1
 rises too) instead of popping in place — `chips` in `hyperframes/_template/build.mjs`.
 
+## 7. "The intro is robotic, the middle too — the voice is not consistent; the pauses at the end are uneven"
+
+**What was wrong:** the two spots were exactly the "!" lines (the hook "…the same storm!", "…became a typhoon!",
+"Quick like if that surprised you!"). Lifting a whole line 1.5 semitones made it sound like a slightly different,
+processed person next to every other line. The clarity measure (harmonic-to-noise ratio) did *not* drop (2.7 → 2.8
+dB), so the numbers said "fine" while the ear said "robotic": **consistency across lines matters more than any single
+line's emotion.** The pauses were uneven because the targets were spread out (comma 0.18, "?" 0.32, "…" 0.38 s) and
+Kokoro's own silences were only ever lengthened, never shortened (a 0.43 s "…" next to 0.26 s ones).
+
+**Fix:** no pitch shift for "!" (`EXCITED` = 0 — energy comes from the script and pace); question correction capped
+at 4 semitones; pause targets closer together (comma 0.18, `;`/`:` 0.2, "?" 0.28, "…" 0.3 s); a too-long pause has
+its quiet middle trimmed (measured in 10 ms frames so a faint breath can't hide it, 40 ms safety margin); one even gap
+between lines (0.22 s, 0.28 after a question). Result on the reel: commas 0.18–0.20, "…" 0.27–0.33, mid-line "?"
+0.23–0.29 s; the tip line 0.29 / 0.19 / 0.20 / 0.27 s instead of 0.30 / 0.18 / 0.18 / 0.26.
+
+## 8. "Make sure it's clear and good to the eyes" — a blank frame at the topic switch
+
+At 22.5 s one frame had nothing but paper and the handle: the old cards, sticker and caption ended exactly as the new
+ones started, and the new sticker began its pop-in at opacity 0. → stickers start visible (squashed and a little low)
+and spring up with the same bounce, so the avatar is on screen on every frame (`hyperframes/_template/build.mjs`).
+**Check:** grab frames every 1/30 s across each topic switch, not just the 1 s contact sheet.
+
 ## How to check a free-voice reel (do this every time)
 1. `./scripts/review.sh <reel>` — loudness −14 LUFS, no dead air, the seam list.
 2. Look at `contact.jpg` and `beats.jpg`: one arrow, words and cards in sync, chips in the caption band.
-3. Listen to the seams and to every "?" and "!" line. Numbers can show what's wrong; only ears say it's right.
-4. Older free-voice takes keep their old sound until **Regenerate voice** (title-bar voice popover).
+3. Listen to the seams and to every "?" and "!" line — and listen to the whole reel in one go for consistency: one
+   line that sounds like a different voice ruins it, even if it measures fine.
+4. Frame-step (1/30 s) across every topic switch: never an empty frame.
+5. Older free-voice takes keep their old sound until **Regenerate voice** (title-bar voice popover).
