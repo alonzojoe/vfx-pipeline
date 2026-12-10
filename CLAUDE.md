@@ -33,8 +33,8 @@ Reels are 1080x1920 (9:16) by default.
   voice picker under the chat box (new reel) and the title-bar voice button (open reel: switch, or **Regenerate voice**
   = `revoice` run, `voice-take.mjs --force`; orange dot + **Make voice** when a reel has none); ▶ on each voice plays its
   sample (`input/general/voice/free-samples/<id>.mp3`, remade by `./scripts/free-voice-samples.sh`). See `docs/free-voice.md`.
-  It speaks in beats, keeps even pauses at `,` `…` `?` (fades, never chops; too-long ones trimmed), makes questions
-  rise (ffmpeg rubberband) and never pitch-shifts "!" lines — what we learned: `docs/learnings-free-voice-reel.md`.
+  It speaks in beats, keeps even pauses at `,` `…` `?` (fades, never chops; too-long ones trimmed), trims Kokoro's
+  hesitations between words, and never pitch-shifts a line — what we learned: `docs/learnings-free-voice-reel.md`.
 - Voice enhancer: `node scripts/voice-fx.mjs <project>` (make.sh runs it after every voice) — preset from brand.json
   `voiceFx` or script.json `voice.fx` (`clear | warm | off`, `--list`; natural EQ + light compression, no pitch/echo). Raw take kept as `script.raw.mp3`,
   `script.fx.json` = preset applied; same length + level as the raw take. `--samples` → every preset in

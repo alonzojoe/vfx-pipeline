@@ -45,10 +45,16 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 ## Motion
 - [ ] Entrances aren't jittery or popping at the wrong frame; nothing jumps between two consecutive frames.
 - [ ] Card swap between topics is clean (old pair fully gone before the new pair lands).
+- [ ] **Frame-step every scene switch** (intro → topic 1, topic 1 → topic 2, topic 2 → Joe's tip) at 1/30 s, ~3
+      frames before to ~5 after: never an empty frame (avatar, card or caption always on screen), no flicker.
 - [ ] The last frame is a deliberate end pose, not a mid-animation freeze.
 
 ## Audio
 - [ ] Voice: no stutter, repeated syllable, clipped word or click at the pause seams (REPORT.md lists the seam times).
+- [ ] **One consistent voice:** listen to the whole reel in one go — no line that sounds like a different, processed or
+      robotic voice (e.g. pitch-shifted), even if it measures fine.
+- [ ] **No unneeded pauses:** no gap ≥ 0.10 s between words that have no punctuation (a hesitation); pauses of the same
+      kind (comma / "…" / "?") feel the same length; short lines in a row flow.
 - [ ] Pauses only on important beats; no dead air longer than ~0.8s (REPORT.md flags silent gaps).
 - [ ] SFX are under the voice, never louder than it; no SFX hits mid-word on an important word.
       Check: rebuild the voice-only track from the index.html voice clips and compare 120ms windows at each SFX onset —
@@ -90,7 +96,8 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 | Reel quieter than other Shorts (−19.5 LUFS) | No loudness pass | `render.sh` normalizes every render to −14 LUFS / −1.5 dBTP |
 | Free voice: short lines slow and flat ("no emotion, slow-mo") | Kokoro spoke one sentence at a time | Beats (`chunks()`), short lines alone ×1.25 — docs/learnings-free-voice-reel.md |
 | Free voice: a cut at commas / "…" | Pause inserted while the voice still sounded + the builder trimmed mid-line pauses to 0.28 s | Zero-crossing cut + fades (`add_pauses()`); builder keeps punctuation pauses up to `maxBeatGap` 0.5 s |
-| Free voice: questions sound like statements | Kokoro drops an octave across the last word | `emotion()` steers the last word to end higher (rubberband, max 4 semitones) |
+| Free voice: questions sound like statements | Kokoro drops an octave across the last word | Tried pitch-steering the last word — it sounded robotic, removed; short real questions in the script instead |
 | Free voice: hook and "!" lines robotic, "voice not consistent" | Whole "!" lines were pitch-shifted +1.5 semitones | No pitch shift for "!" (`EXCITED` = 0) — energy from the script and pace |
 | Free voice: uneven pauses at the end | Pause targets spread out; Kokoro's long silences never shortened | Closer targets + too-long pauses trimmed, one even gap between lines |
+| Free voice: robotic in the second topic + small pauses that aren't needed | Question pitch-steering (rubberband) + Kokoro hesitating between words ("A │ cyclone?" 0.13 s) + 0.28 s gaps between "This is a X." lines | No pitch processing at all; no-punctuation gaps trimmed to 0.05 s; short lines in a row 0.12 s apart |
 | One blank frame at the topic switch (22.5 s) | Cards, caption and sticker swapped on the same frame; the new sticker started at opacity 0 | Stickers start visible and spring up; frame-step every topic switch |
