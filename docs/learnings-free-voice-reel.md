@@ -1,0 +1,84 @@
+# Learnings: making the free voice sound like a person
+
+The first reel voiced with the free voice (Kokoro + Parakeet) was **hurricane-typhoon-tornado-cyclone** (Dec 8–10,
+2026, Liam / `am_liam`). Joe's notes on each render, what was really wrong, how it was measured, and what changed.
+Read this before touching `scripts/free-voice.py`, the builder's gap handling or the script-writing rules.
+
+## 1. "The intro is good, but the comparison lines have no emotion and sound slow-mo"
+
+**What was wrong:** Kokoro spoke the script one sentence at a time (and cut at every "…"). A short sentence said on
+its own comes out like the end of a speech — slow and flat. The long intro sentence was fine.
+
+**Measured** (words per second, per sentence, from the take's word timings):
+| | free voice (before) | free voice (after) | Joe's ElevenLabs reels |
+|---|---|---|---|
+| short lines ("This is a hurricane.") | 2.73 | 3.70–3.85 | 3.3–4.0 |
+| whole reel | 49.3 s | 44.4 s | — |
+
+**Fix (`chunks()`):** speak in beats of up to 200 characters; "…" is a pause, not a cut; a beat ends after the hook
+and after an exclamation; real questions and short statements are said alone (packed into a beat they went flat) and
+1.25× faster (`SHORT_BOOST`); a quick question ("A cyclone?") runs into its answer.
+
+**Lesson:** a TTS model needs context. Never feed it lone short sentences; never judge a voice by its intro only.
+**Check:** words/s per short line ≥ 3.3, pitch movement (semitone spread) not lower than before.
+
+## 2. "Make 'My trick? Same storm, new ocean, new name…' pause at the commas"
+
+**What was wrong:** Kokoro barely stops at a comma (0.01–0.09 s) and gives "…" anything from 0.04 to 0.40 s. No
+punctuation trick changes that (tested `...`, `—`, `;`, doubled commas).
+
+**Fix (`add_pauses()`):** after a beat is spoken, stretch the silence after `,` `;` `:` `…` and a mid-line `?` to
+`PAUSES` (0.18 / 0.22 / 0.22 / 0.38 / 0.32 s); word timings move with it (captions stay synced: re-heard take, 143/143
+words, median 32 ms off).
+
+## 3. "There is a cut at the pauses"
+
+Two causes, both fixed:
+1. **The pause was inserted while the voice was still sounding.** Kokoro often runs words together ("storm new" has
+   no gap), so the cut landed mid-sound (level 0.05–0.38 right at the cut). → cut on a zero crossing, the word before
+   fades out over 35 ms (`FADE_OUT`), the next fades in over 10 ms (`FADE_IN`). Worst level in the 5 ms before a
+   pause: 0.133 → 0.014.
+2. **The reel builder trimmed mid-line pauses** to `maxWordGap` (0.28 s) by cutting the voice clip — every written
+   pause longer than that became a hard cut (the review listed 10 "voice seams"). → the builder keeps any
+   punctuation pause (`…` `,` `;` `:` `?` `!`) up to `maxBeatGap` (0.5 s) with the word's trailing-off sound
+   (`hyperframes/_template/build.mjs`). Seams to listen to: 10 → 4 (only the script's own line-end `pause`s).
+
+**Lesson:** "silence insertion" is never just zeros — find real silence or fade into it, and make sure no later stage
+trims it again. **Check:** `review.sh` seam list + no sample jump > 2× the speech peak at any seam.
+
+## 4. "Put emotion on '!' (higher pitch) and make questions sound like asking"
+
+**What was wrong:** Kokoro says "!" and "?" almost like ".". Worse, it drops a whole octave across "difference?"
+(166 → 80 Hz): the question sounded like a statement.
+
+**Fix (`emotion()`, ffmpeg rubberband — same length and timbre, so timings don't move):**
+- a sentence ending in "!" is lifted 1.5 semitones (`EXCITED`);
+- the last word of a question is steered by its real pitch (`pitch_track()`) to end 2 semitones above where it
+  started (`ASK`), never more than 7 semitones of correction (`MAX_SHIFT`), so it never sounds processed.
+
+| question word | before (start → end) | after |
+|---|---|---|
+| "difference?" | 166 → 80 Hz | 185 → 129 Hz |
+| "different?" | 117 → 90 Hz | 123 → 127 Hz |
+| "cyclone?" | 219 → 131 Hz | 219 → 196 Hz |
+
+Without rubberband in ffmpeg the voice is left as Kokoro made it (no crash). Homebrew's ffmpeg includes it.
+
+## 5. Script writing is half the voice
+
+The free voice reads exactly what is written, so the script carries the emotion (BRAND.md "Punctuation is timing and
+emotion" + "Write it the way Joe would say it out loud", the script-writer agent, the vfx Studio chat prompt):
+one idea per line (5–14 words), "you" and contractions, spoken openers ("So…", "Here's the thing:", "Wait —"),
+numbers and units as said ("74 miles an hour"), commas and one "…" where Joe would breathe, "!" only where he'd really
+be excited (~3 per reel), questions that really ask.
+
+## 6. The CTA chips rise
+
+Like and Follow chips now rise in from below the caption band with a small overshoot, then float up and away (the +1
+rises too) instead of popping in place — `chips` in `hyperframes/_template/build.mjs`.
+
+## How to check a free-voice reel (do this every time)
+1. `./scripts/review.sh <reel>` — loudness −14 LUFS, no dead air, the seam list.
+2. Look at `contact.jpg` and `beats.jpg`: one arrow, words and cards in sync, chips in the caption band.
+3. Listen to the seams and to every "?" and "!" line. Numbers can show what's wrong; only ears say it's right.
+4. Older free-voice takes keep their old sound until **Regenerate voice** (title-bar voice popover).

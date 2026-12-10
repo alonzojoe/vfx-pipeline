@@ -93,6 +93,15 @@ word timings move with it. On the hurricane reel: "trick?" 0.05 → 0.32 s, "sto
 0.19 s, "name…" 0.17 → 0.41 s; re-hearing the finished take, every caption starts within 32 ms (median, worst
 165 ms) of its spoken word. Script writers place the breaths: BRAND.md "Punctuation is timing".
 
+## Emotion: "!" and "?"
+Kokoro says "!" and "?" almost like ".", and it drops a whole octave across "difference?" — the question sounded like
+a statement. `emotion()` (ffmpeg rubberband: same length and timbre, so the timings don't move) lifts a sentence that
+ends in "!" by `EXCITED` 1.5 semitones and steers the last word of a question, from its real pitch
+(`pitch_track()`), to end `ASK` 2 semitones above where it started — at most `MAX_SHIFT` 7 semitones of correction.
+"difference?" 166 → 80 Hz became 185 → 129 Hz. An ffmpeg without rubberband leaves the voice as Kokoro made it.
+Pauses fade (`FADE_OUT` 35 ms / `FADE_IN` 10 ms, cut on a zero crossing), and the builder keeps punctuation pauses
+up to 0.5 s instead of trimming them. The whole story: `docs/learnings-free-voice-reel.md`.
+
 ## Speed
 Both engines use the reel's `script.json` `"voice": {"speed"}` (1.08 by default), and they land at the same pace: on
 celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) take 37.6 s for the same 101 words
