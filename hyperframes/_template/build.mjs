@@ -320,6 +320,7 @@ const ctaLine = lines.find((l) => l.cta);
 if (ctaLine && recapLines.length) tl.push(`tl.to(${JSON.stringify(recapLines.map((_, m) => `#recap-${m + 1}`))}, {opacity:1, scale:1, duration:0.3}, ${ctaLine.start});`);
 
 // ---------- mini CTA chips: a fast Follow (Joe's avatar + handle, the + turns into a check) or Like (orange button) ----------
+// Both rise: up from below the caption band with a small overshoot, then float up and away (the +1 rises too).
 // script.json: any line can carry "ctaChip": "follow" | "like" (a CTA in the middle); the closing CTA line ("cta": true)
 // gets the chip of its CTA type unless it says "ctaChip": false. They pop in the caption band between the cards and the
 // sticker for ~1.5 s, and the captions skip that moment.
@@ -419,13 +420,13 @@ chips.forEach((c, k) => {
       <div id="${id}-av" class="mc-av">${CHIP_AVATAR ? `<img id="${id}-img" src="general/brand/${CHIP_AVATAR}" alt="" />` : ""}<span id="${id}-rip" class="mc-rip"></span>${
         SP.map((_, n) => `<span id="${id}-s${n}" class="mc-spark"></span>`).join("")}<span id="${id}-plus" class="mc-badge mc-plus">${PLUS}</span><span id="${id}-check" class="mc-badge mc-check">${CHECK}</span></div>
       <div class="mc-name">${handleHtml}</div></div></div>`);
-    tl.push(`tl.fromTo("#${id}-in", {scale:0.55, opacity:0}, {scale:1, opacity:1, duration:0.22, ease:"back.out(2.2)"}, ${t});`);
+    tl.push(`tl.fromTo("#${id}-in", {y:110, scale:0.8, opacity:0}, {y:0, scale:1, opacity:1, duration:0.34, ease:"back.out(1.7)"}, ${t});`);
     tl.push(`tl.to("#${id}-av", {scale:0.88, duration:0.06, yoyo:true, repeat:1, ease:"power2.out"}, ${r3(t + 0.45)});`);
     tl.push(`tl.fromTo("#${id}-rip", {scale:0.2, opacity:0.45}, {scale:2.6, opacity:0, duration:0.3, ease:"power2.out", immediateRender:false}, ${r3(t + 0.47)});`);
     tl.push(`tl.to("#${id}-plus", {opacity:0, duration:0.04}, ${r3(t + 0.5)});`);
     tl.push(`tl.fromTo("#${id}-check", {scale:0.3, opacity:0}, {scale:1, opacity:1, duration:0.3, ease:"back.out(3)"}, ${r3(t + 0.5)});`);
     SP.forEach(([dx, dy], n) => tl.push(`tl.fromTo("#${id}-s${n}", {x:0, y:0, scale:0.4, opacity:1}, {x:${dx}, y:${dy}, scale:1, opacity:0, duration:0.35, ease:"power2.out", immediateRender:false}, ${r3(t + 0.52)});`));
-    tl.push(`tl.to("#${id}-in", {scale:0.7, opacity:0, duration:0.18, ease:"power2.in"}, ${r3(c.end - 0.2)});`);
+    tl.push(`tl.to("#${id}-in", {y:-80, scale:0.92, opacity:0, duration:0.24, ease:"power2.in"}, ${r3(c.end - 0.26)});`);
     cue("pop", t); cue("tap", t + 0.45); cue("check", t + 0.5);
   } else {
     const DOTS = [[0, -64], [46, -46], [64, 0], [46, 46], [0, 64], [-46, 46], [-64, 0], [-46, -46]];
@@ -434,7 +435,7 @@ chips.forEach((c, k) => {
         DOTS.map((_, n) => `<span id="${id}-d${n}" class="mc-dot"></span>`).join("")}<svg class="mc-heart" viewBox="0 0 24 24"><path d="${HEART}" fill="none" /></svg><svg id="${id}-fill" class="mc-heart mc-fill" viewBox="0 0 24 24"><path d="${HEART}" /></svg></div>
         <div class="mc-ltxt"><span id="${id}-a">Like</span><span id="${id}-b" class="mc-liked">Liked</span></div></div>
       <span id="${id}-p1" class="mc-plus1">+1</span></div></div>`);
-    tl.push(`tl.fromTo("#${id}-in", {scale:0.5, opacity:0}, {scale:1, opacity:1, duration:0.22, ease:"back.out(2.2)"}, ${t});`);
+    tl.push(`tl.fromTo("#${id}-in", {y:110, scale:0.8, opacity:0}, {y:0, scale:1, opacity:1, duration:0.34, ease:"back.out(1.7)"}, ${t});`);
     tl.push(`tl.to("#${id}-btn", {scale:0.86, duration:0.06, yoyo:true, repeat:1, ease:"power2.out"}, ${r3(t + 0.35)});`);
     tl.push(`tl.fromTo("#${id}-rip", {scale:0.4, opacity:0.5}, {scale:2.2, opacity:0, duration:0.33, ease:"power2.out", immediateRender:false}, ${r3(t + 0.38)});`);
     tl.push(`tl.fromTo("#${id}-fill", {scale:0}, {scale:1, duration:0.3, ease:"back.out(3)"}, ${r3(t + 0.4)});`);
@@ -442,8 +443,8 @@ chips.forEach((c, k) => {
     tl.push(`tl.fromTo("#${id}-b", {opacity:0}, {opacity:1, duration:0.04}, ${r3(t + 0.4)});`);
     DOTS.forEach(([dx, dy], n) => tl.push(`tl.fromTo("#${id}-d${n}", {x:0, y:0, scale:0.3, opacity:1}, {x:${dx}, y:${dy}, scale:1, opacity:0, duration:0.33, ease:"power2.out", immediateRender:false}, ${r3(t + 0.42)});`));
     tl.push(`tl.fromTo("#${id}-p1", {y:14, scale:0.6, opacity:0}, {y:0, scale:1.1, opacity:1, duration:0.15, ease:"back.out(2)"}, ${r3(t + 0.45)});`);
-    tl.push(`tl.to("#${id}-p1", {y:-24, opacity:0, duration:0.3, ease:"power1.in"}, ${r3(t + 0.85)});`);
-    tl.push(`tl.to("#${id}-in", {scale:0.6, opacity:0, duration:0.18, ease:"power2.in"}, ${r3(c.end - 0.2)});`);
+    tl.push(`tl.to("#${id}-p1", {y:-70, opacity:0, duration:0.45, ease:"power1.out"}, ${r3(t + 0.8)});`);
+    tl.push(`tl.to("#${id}-in", {y:-80, scale:0.92, opacity:0, duration:0.24, ease:"power2.in"}, ${r3(c.end - 0.26)});`);
     cue("pop", t); cue("tap", t + 0.35); cue("check", t + 0.4);
   }
 });
