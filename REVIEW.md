@@ -88,3 +88,6 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 | Dead air ~1s after some lines | ElevenLabs' own sentence pauses (0.6–0.8s) + our pause stacked on top | `pause` = TOTAL silence; other gaps capped (maxLineGap 0.38s / maxWordGap 0.28s) |
 | Card logos ("Acme Studio") vanished | New badge reused the CSS class `.brand` already used inside the cards | Unique class names for overlays (`.channel-badge`, `.cb-*`) |
 | Reel quieter than other Shorts (−19.5 LUFS) | No loudness pass | `render.sh` normalizes every render to −14 LUFS / −1.5 dBTP |
+| Free voice: short lines slow and flat ("no emotion, slow-mo") | Kokoro spoke one sentence at a time | Beats (`chunks()`), short lines alone ×1.25 — docs/learnings-free-voice-reel.md |
+| Free voice: a cut at commas / "…" | Pause inserted while the voice still sounded + the builder trimmed mid-line pauses to 0.28 s | Zero-crossing cut + fades (`add_pauses()`); builder keeps punctuation pauses up to `maxBeatGap` 0.5 s |
+| Free voice: questions sound like statements | Kokoro drops an octave across the last word | `emotion()` steers the last word to end higher (rubberband); "!" lines +1.5 semitones |
