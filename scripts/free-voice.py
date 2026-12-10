@@ -57,81 +57,12 @@ def chunks(text):
 # out" ran together. Each is padded up to its pause at the quietest spot before the next word; the voice itself is
 # untouched and the word timings move with it. Script writers: commas and "…" are how you place a breath.
 PAUSES = {',': 0.18, ';': 0.2, ':': 0.2, '…': 0.3, '?': 0.28}  # close together, so the rhythm stays even
+JOIN = 0.05  # seconds between words with no punctuation: Kokoro sometimes hesitates there ("A │ cyclone?" 0.13 s)
 FADE_OUT, FADE_IN = 0.035, 0.010  # seconds: the word before a pause trails off, the next one starts softly
 
-# Questions that ask (rubberband pitch shift: same length and timbre, so the timings stay right). Kokoro drops a whole
-# octave across "difference?" (166 → 80 Hz), so the question sounded like a statement: the last word of a question is
-# steered by its real pitch (pitch_track) to end ASK semitones above where it started, at most MAX_SHIFT semitones of
-# correction. "!" is NOT pitch-shifted (EXCITED = 0): lifting a whole line made it sound like a different, robotic
-# voice next to the others (Joe, Dec 10) — a "!" line gets its energy from the script and the pace instead.
-EXCITED, ASK, MAX_SHIFT = 0.0, 2.0, 4.0
-
-
-def pitch_track(seg, sr, step):
-    """voice pitch (Hz) every `step` seconds, nan where there is no clear pitch (autocorrelation, 70–300 Hz)"""
-    n, hop, out = int(0.04 * sr), int(step * sr), []
-    for i in range(0, max(1, len(seg) - n), hop):
-        f = seg[i:i + n] - seg[i:i + n].mean()
-        if len(f) < n or np.sqrt(np.mean(f * f)) < 0.02:
-            out.append(np.nan)
-            continue
-        ac = np.correlate(f, f, 'full')[n - 1:]
-        lo, hi = int(sr / 300), int(sr / 70)
-        k = lo + int(np.argmax(ac[lo:hi]))
-        out.append(sr / k if ac[k] > 0.35 * ac[0] else np.nan)
-    return np.array(out)
-
-
-def has_rubberband():
-    try:
-        return 'rubberband' in subprocess.run(['ffmpeg', '-hide_banner', '-filters'], capture_output=True, text=True).stdout
-    except OSError:
-        return False
-
-
-def emotion(audio, sr, words, start):
-    """lift "!" sentences and make "?" end rising; returns audio of the same length (or untouched without rubberband)"""
-    plan = []  # (t0, t1, semitones at t0, semitones at t1) or (t0, t1, None, [semitones every 20 ms])
-    first = 0
-    for i, w in enumerate(words):
-        end_t = start[i + 1] - 0.02 if i + 1 < len(words) else len(audio) / sr
-        if w.endswith('!') and EXCITED:
-            plan.append((max(0.0, start[first] - 0.03), end_t, EXCITED, EXCITED))
-        elif w.endswith('?'):
-            f = pitch_track(audio[int(start[i] * sr):int(end_t * sr)], sr, 0.02)
-            ok = ~np.isnan(f)
-            if ok.sum() >= 3:
-                x = np.arange(len(f))
-                f = np.exp(np.interp(x, x[ok], np.log(f[ok])))  # fill the unvoiced gaps
-                f = np.convolve(np.pad(f, 2, mode='edge'), np.ones(5) / 5, mode='valid')  # smooth
-                want = f[0] * 2 ** (ASK * np.linspace(0, 1, len(f)) ** 1.5 / 12)  # start → ASK st above the start
-                plan.append((start[i], end_t, None, list(np.clip(12 * np.log2(want / f), 0, MAX_SHIFT))))
-        if w[-1:] in '.!?':
-            first = i + 1
-    if not plan or not has_rubberband():
-        return audio
-    step, cmds, length = 0.02, [], len(audio) / sr
-    for k in range(int(length / step) + 1):  # a smooth curve, 20 ms steps
-        t, st = k * step, 0.0
-        for t0, t1, s0, s1 in plan:
-            last = s1[-1] if s0 is None else s1
-            if t0 <= t <= t1:
-                st = s1[min(int((t - t0) / step), len(s1) - 1)] if s0 is None else s0 + (s1 - s0) * ((t - t0) / max(t1 - t0, 1e-3)) ** 1.5
-            elif t1 < t < t1 + 0.06:  # settle back over 60 ms
-                st = last * (1 - (t - t1) / 0.06)
-        cmds.append(f'{t:.3f} rubberband pitch {2 ** (st / 12):.5f};')
-    with tempfile.TemporaryDirectory() as tmp:
-        src, dst, cmd = (os.path.join(tmp, n) for n in ('in.wav', 'out.wav', 'cmd.txt'))
-        sf.write(src, audio, sr)
-        open(cmd, 'w').write('\n'.join(cmds))
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af',
-                            f"asendcmd=f={cmd},rubberband=pitch=1:pitchq=quality:formant=preserved:transients=smooth",
-                            dst], capture_output=True)
-        if r.returncode:
-            return audio
-        out, _ = sf.read(dst, dtype='float32')
-    out = out[:len(audio)] if len(out) >= len(audio) else np.pad(out, (0, len(audio) - len(out)))
-    return out.astype(audio.dtype)
+# No pitch processing: every line is Kokoro's own voice. Lifting "!" lines and steering questions with rubberband (Dec
+# 10) made those lines sound like a different, robotic voice next to the rest — consistency wins (Joe). Questions and
+# exclamations get their life from the script and the pace instead (BRAND.md "Write it the way Joe would say it").
 
 
 def punct_pause(word):
@@ -146,9 +77,7 @@ def add_pauses(audio, sr, words, start, end):
     out, last, shift = [], 0, 0.0
     start, end = list(start), list(end)
     for i in range(len(words) - 1):
-        want = punct_pause(words[i])
-        if not want:
-            continue
+        want = punct_pause(words[i]) or JOIN  # no punctuation: only ever trimmed, never padded
         s0, s1 = start[i] - shift, start[i + 1] - shift  # back in the original audio's time
         lo, hi = max(s0 + 0.08, s1 - 0.35), s1 + 0.02
         a, b = int(lo * sr), min(len(audio), int(hi * sr))
@@ -170,8 +99,8 @@ def add_pauses(audio, sr, words, start, end):
             r += hop
         l, r = max(l, last), min(r, len(audio))
         pad = want - (r - l) / sr
-        if pad < -0.05:  # Kokoro's own silence is too long (a 0.43 s "…" next to 0.33 s ones): trim its middle
-            pad += 0.04  # keep a 40 ms margin: never trim below the pause it should be
+        if pad < -0.05:  # Kokoro's own silence is too long (a hesitation between words is ≥ 0.10 s) (a 0.43 s "…" next to 0.33 s ones): trim its middle
+            pad += 0.04 if want != JOIN else 0.0  # a 40 ms margin: never trim below the pause it should be
             cut_n = int(-pad * sr)
             a0 = (l + r) // 2 - cut_n // 2
             out.append(audio[last:a0])
@@ -182,7 +111,7 @@ def add_pauses(audio, sr, words, start, end):
                 end[j] += pad
             shift += pad
             continue
-        if pad <= 0.01:
+        if pad <= 0.01 or want == JOIN:
             continue
         # Kokoro often runs words together ("storm new"), so the cut can land while the voice still sounds: let the
         # word trail off (FADE_OUT) and the next one come in softly (FADE_IN) instead of chopping them
@@ -267,7 +196,8 @@ def main():
         tokens=f'{PARAKEET}/tokens.txt', model_type='nemo_transducer')
 
     parts, words, t, sr = [], [], 0.0, 24000
-    for i, line in enumerate(chunks(text)):
+    beats = chunks(text)
+    for i, line in enumerate(beats):
         speed = a.speed * (SHORT_BOOST if len(line.split()) <= 5 else 1)
         audio, sr = kokoro.create(line, voice=a.voice, speed=min(speed, 2.0), lang='en-gb' if a.voice.startswith('b') else 'en-us')
         loud = np.where(np.abs(audio) > 0.01)[0]
@@ -275,11 +205,12 @@ def main():
             audio = audio[max(0, loud[0] - int(0.02 * sr)): loud[-1] + int(0.06 * sr)]
         sw = line.split()
         start, end = time_words(sw, heard_words(rec, audio, sr), len(audio) / sr)
-        audio = emotion(audio, sr, sw, start)
         audio, start, end = add_pauses(audio, sr, sw, start, end)
         length = len(audio) / sr
         words += [{'word': w, 'start': round(t + s, 3), 'end': round(t + e, 3)} for w, s, e in zip(sw, start, end)]
-        gap = 0.28 if line.endswith('?') else 0.22  # one even gap between lines, a beat more after a question
+        nxt = beats[i + 1] if i + 1 < len(beats) else ''
+        short = len(line.split()) <= 5 and len(nxt.split()) <= 5 and not line.endswith('?')
+        gap = 0.28 if line.endswith('?') else 0.12 if short else 0.22  # short lines in a row flow; a beat after a question
         parts += [audio, np.zeros(int(gap * sr), dtype=audio.dtype)]
         t += length + gap
         print(f'  {i + 1:>2}. {length:5.2f}s  {line[:70]}', flush=True)
