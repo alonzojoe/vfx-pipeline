@@ -144,8 +144,9 @@ if (hasVoice) {
   for (let k = 0; k < flat.length - 1; k++) {
     const cur = flat[k], nxt = flat[k + 1], natural = nxt.start - cur.end;
     const l = lines[cur.li];
-    // "…" mid-line is a written beat: keep up to 0.5s and the word's trailing-off sound (a 0.22s cap chopped it)
-    const beat = !cur.last && /(…|\.\.\.)$/.test(cur.word);
+    // punctuation mid-line is a written beat — "…" , ; : ? ! — keep up to 0.5s and the word's trailing-off sound: the
+    // voice pauses there on purpose (the free voice pads them, scripts/free-voice.py PAUSES), a 0.28s cap chopped it
+    const beat = !cur.last && /(…|\.\.\.|[,;:?!])["')”’]?$/.test(cur.word);
     const target = cur.last ? (l.pause != null ? l.pause : Math.min(natural, MAX_LINE)) : Math.min(natural, beat ? (S.maxBeatGap ?? 0.5) : MAX_WORD);
     if (Math.abs(target - natural) > 0.02) {
       const tail = Math.max(0, Math.min(beat ? 0.3 : 0.08, natural / 2)), head = Math.max(0, Math.min(0.06, natural / 2));
