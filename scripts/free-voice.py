@@ -57,6 +57,7 @@ def chunks(text):
 # out" ran together. Each is padded up to its pause at the quietest spot before the next word; the voice itself is
 # untouched and the word timings move with it. Script writers: commas and "…" are how you place a breath.
 PAUSES = {',': 0.18, ';': 0.22, ':': 0.22, '…': 0.38, '?': 0.32}
+FADE_OUT, FADE_IN = 0.035, 0.010  # seconds: the word before a pause trails off, the next one starts softly
 
 
 def punct_pause(word):
@@ -80,6 +81,9 @@ def add_pauses(audio, sr, words, start, end):
             continue
         frames = [np.sqrt(np.mean(audio[k:k + hop] ** 2)) for k in range(a, b - hop, hop)]
         cut = a + int(np.argmin(frames)) * hop + hop // 2
+        zc = np.where(np.diff(np.signbit(audio[cut - hop // 2:cut + hop // 2])))[0]  # nearest zero crossing: no click
+        if len(zc):
+            cut = cut - hop // 2 + int(zc[np.argmin(np.abs(zc - hop // 2))]) + 1
         quiet = np.abs(audio) < 0.01  # silence already there around the cut
         l = cut
         while l > a and quiet[l - 1]:
@@ -90,6 +94,12 @@ def add_pauses(audio, sr, words, start, end):
         pad = want - (r - l) / sr
         if pad <= 0.01:
             continue
+        # Kokoro often runs words together ("storm new"), so the cut can land while the voice still sounds: let the
+        # word trail off (FADE_OUT) and the next one come in softly (FADE_IN) instead of chopping them
+        fo, fi = min(int(FADE_OUT * sr), cut - last), min(int(FADE_IN * sr), len(audio) - cut)
+        audio = audio.copy()
+        audio[cut - fo:cut] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
+        audio[cut:cut + fi] *= np.sin(np.linspace(0, np.pi / 2, fi)) ** 2
         out += [audio[last:cut], np.zeros(int(pad * sr), dtype=audio.dtype)]
         last = cut
         end[i] = min(end[i], cut / sr + shift)
