@@ -59,13 +59,12 @@ def chunks(text):
 PAUSES = {',': 0.18, ';': 0.22, ':': 0.22, '…': 0.38, '?': 0.32}
 FADE_OUT, FADE_IN = 0.035, 0.010  # seconds: the word before a pause trails off, the next one starts softly
 
-# Emotion from punctuation, like a person reads it (rubberband pitch shift: same length and timbre, so the timings
-# stay right). Kokoro says "!" and "?" almost like ".", which sounded robotic:
-#   "!"  the whole exclamation is lifted EXCITED semitones (more energy, not a different voice)
-#   "?"  the last word of a question ends ASK semitones ABOVE where it started — it sounds like asking. Kokoro
-#        drops a whole octave across "difference?" (166 → 80 Hz), so a fixed lift only softened the fall: the shift
-#        follows the word's real pitch (pitch_track) and is capped at MAX_SHIFT so it never sounds processed
-EXCITED, ASK, MAX_SHIFT = 1.5, 2.0, 7.0
+# Questions that ask (rubberband pitch shift: same length and timbre, so the timings stay right). Kokoro drops a whole
+# octave across "difference?" (166 → 80 Hz), so the question sounded like a statement: the last word of a question is
+# steered by its real pitch (pitch_track) to end ASK semitones above where it started, at most MAX_SHIFT semitones of
+# correction. "!" is NOT pitch-shifted (EXCITED = 0): lifting a whole line made it sound like a different, robotic
+# voice next to the others (Joe, Dec 10) — a "!" line gets its energy from the script and the pace instead.
+EXCITED, ASK, MAX_SHIFT = 0.0, 2.0, 4.0
 
 
 def pitch_track(seg, sr, step):
@@ -96,7 +95,7 @@ def emotion(audio, sr, words, start):
     first = 0
     for i, w in enumerate(words):
         end_t = start[i + 1] - 0.02 if i + 1 < len(words) else len(audio) / sr
-        if w.endswith('!'):
+        if w.endswith('!') and EXCITED:
             plan.append((max(0.0, start[first] - 0.03), end_t, EXCITED, EXCITED))
         elif w.endswith('?'):
             f = pitch_track(audio[int(start[i] * sr):int(end_t * sr)], sr, 0.02)
