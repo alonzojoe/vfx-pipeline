@@ -56,7 +56,7 @@ def chunks(text):
 # 0.09 s) and gives "…" anything from 0.04 to 0.40 s, so "Same storm, new ocean, new name… the tornado's the odd one
 # out" ran together. Each is padded up to its pause at the quietest spot before the next word; the voice itself is
 # untouched and the word timings move with it. Script writers: commas and "…" are how you place a breath.
-PAUSES = {',': 0.18, ';': 0.22, ':': 0.22, '…': 0.38, '?': 0.32}
+PAUSES = {',': 0.18, ';': 0.2, ':': 0.2, '…': 0.3, '?': 0.28}  # close together, so the rhythm stays even
 FADE_OUT, FADE_IN = 0.035, 0.010  # seconds: the word before a pause trails off, the next one starts softly
 
 # Questions that ask (rubberband pitch shift: same length and timbre, so the timings stay right). Kokoro drops a whole
@@ -140,7 +140,8 @@ def punct_pause(word):
 
 
 def add_pauses(audio, sr, words, start, end):
-    """stretch the silence after , ; : … and a mid-beat ? to PAUSES; returns audio, start, end (seconds)"""
+    """set the silence after , ; : … and a mid-beat ? to PAUSES — stretched when too short, its quiet middle trimmed
+    when too long — so every pause of a kind feels the same; returns audio, start, end (seconds)"""
     hop = int(0.01 * sr)
     out, last, shift = [], 0, 0.0
     start, end = list(start), list(end)
@@ -158,14 +159,29 @@ def add_pauses(audio, sr, words, start, end):
         zc = np.where(np.diff(np.signbit(audio[cut - hop // 2:cut + hop // 2])))[0]  # nearest zero crossing: no click
         if len(zc):
             cut = cut - hop // 2 + int(zc[np.argmin(np.abs(zc - hop // 2))]) + 1
-        quiet = np.abs(audio) < 0.01  # silence already there around the cut
+        # silence already there around the cut, in 10 ms frames (a faint breath must not split it)
+        def quiet(k):
+            return 0 <= k and k + hop <= len(audio) and np.sqrt(np.mean(audio[k:k + hop] ** 2)) < 0.012
         l = cut
-        while l > a and quiet[l - 1]:
-            l -= 1
+        while quiet(l - hop):
+            l -= hop
         r = cut
-        while r < len(audio) - 1 and r < b and quiet[r]:
-            r += 1
+        while quiet(r):
+            r += hop
+        l, r = max(l, last), min(r, len(audio))
         pad = want - (r - l) / sr
+        if pad < -0.05:  # Kokoro's own silence is too long (a 0.43 s "…" next to 0.33 s ones): trim its middle
+            pad += 0.04  # keep a 40 ms margin: never trim below the pause it should be
+            cut_n = int(-pad * sr)
+            a0 = (l + r) // 2 - cut_n // 2
+            out.append(audio[last:a0])
+            last = a0 + cut_n
+            end[i] = min(end[i], a0 / sr + shift)
+            for j in range(i + 1, len(words)):
+                start[j] += pad
+                end[j] += pad
+            shift += pad
+            continue
         if pad <= 0.01:
             continue
         # Kokoro often runs words together ("storm new"), so the cut can land while the voice still sounds: let the
@@ -263,7 +279,7 @@ def main():
         audio, start, end = add_pauses(audio, sr, sw, start, end)
         length = len(audio) / sr
         words += [{'word': w, 'start': round(t + s, 3), 'end': round(t + e, 3)} for w, s, e in zip(sw, start, end)]
-        gap = 0.28 if line.endswith('?') or i == 0 else 0.2 if line.endswith('!') else 0.16  # a beat after the hook and questions
+        gap = 0.28 if line.endswith('?') else 0.22  # one even gap between lines, a beat more after a question
         parts += [audio, np.zeros(int(gap * sr), dtype=audio.dtype)]
         t += length + gap
         print(f'  {i + 1:>2}. {length:5.2f}s  {line[:70]}', flush=True)
