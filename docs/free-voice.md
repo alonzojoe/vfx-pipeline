@@ -93,13 +93,13 @@ word timings move with it. On the hurricane reel: "trick?" 0.05 → 0.32 s, "sto
 0.19 s, "name…" 0.17 → 0.41 s; re-hearing the finished take, every caption starts within 32 ms (median, worst
 165 ms) of its spoken word. Script writers place the breaths: BRAND.md "Punctuation is timing".
 
-## Emotion: "!" and "?"
-Kokoro says "!" and "?" almost like ".", and it drops a whole octave across "difference?" — the question sounded like
-a statement. `emotion()` (ffmpeg rubberband: same length and timbre, so the timings don't move) steers the last word
-of a question, from its real pitch (`pitch_track()`), to end `ASK` 2 semitones above where it started — at most
-`MAX_SHIFT` 4 semitones of correction: "different?" 104 → 89 Hz became 112 → 111 Hz. "!" lines are NOT pitch-shifted
-(`EXCITED` = 0): a whole lifted line sounded like a different, robotic voice next to the others (tried Dec 10, removed
-the same day). An ffmpeg without rubberband leaves the voice as Kokoro made it.
+## No pitch processing ("!" and "?")
+Every line is Kokoro's own voice. On Dec 10 we tried lifting "!" lines (+1.5 semitones) and steering the last word of
+a question upward with ffmpeg rubberband; both made those lines sound like a different, robotic voice next to the
+others, so both were removed the same day (`docs/learnings-free-voice-reel.md` §4, §7, §9). "!" and "?" get their
+energy from the script (short real questions, "!" only on a real surprise) and the pace.
+Kokoro also hesitates between words with no punctuation ("A │ cyclone?" 0.13 s, "That's │ our" 0.13 s): those gaps
+are trimmed to `JOIN` 0.05 s. Short lines in a row flow with a 0.12 s gap ("This is a tornado. This is a cyclone.").
 Pauses fade (`FADE_OUT` 35 ms / `FADE_IN` 10 ms, cut on a zero crossing), a too-long pause has its quiet middle
 trimmed (so every pause of a kind is the same length), and the builder keeps punctuation pauses
 up to 0.5 s instead of trimming them. The whole story: `docs/learnings-free-voice-reel.md`.

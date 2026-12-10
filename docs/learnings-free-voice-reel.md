@@ -99,10 +99,29 @@ ones started, and the new sticker began its pop-in at opacity 0. → stickers st
 and spring up with the same bounce, so the avatar is on screen on every frame (`hyperframes/_template/build.mjs`).
 **Check:** grab frames every 1/30 s across each topic switch, not just the 1 s contact sheet.
 
+## 9. "The intro is good now, but the tornado topic is still robotic, with slight pauses that aren't needed"
+
+**What was wrong:** the last processing left on the voice was the question pitch-steering on "different?" and
+"cyclone?" — both in the second topic, which is why only that part still sounded robotic. The extra pauses were (a)
+Kokoro's own hesitations between words with no punctuation ("A │ cyclone?" 0.13 s, "That's │ our" 0.13 s, "A │
+typhoon" 0.14 s), already in the raw voice, and (b) 0.28–0.30 s gaps between "This is a tornado." / "This is a
+cyclone." / "How are they different?", so the short lines came out one by one.
+
+**Fix:** no pitch processing at all — every line is Kokoro's own voice (rubberband removed from `free-voice.py`); a
+gap ≥ 0.10 s between words with no punctuation is trimmed to `JOIN` 0.05 s; short statements in a row are 0.12 s
+apart. Result: no hesitations left, "This is a X." → next 0.20 s instead of 0.30 s, the take 46.1 → 44.4 s; captions
+143/143 words heard within a median 40 ms.
+
+**Lessons:** (1) the cleanest voice is the unprocessed one — fix delivery with the script, the pace and the pauses,
+not with DSP on the voice; (2) a reviewer's "it's robotic there" points at exactly the lines something was done to —
+list what touched those lines first; (3) when a self-check disagrees with itself, suspect the checker: the caption
+check cut the audio into 10 s pieces, and every "drifted" word sat on a cut.
+
 ## How to check a free-voice reel (do this every time)
 1. `./scripts/review.sh <reel>` — loudness −14 LUFS, no dead air, the seam list.
 2. Look at `contact.jpg` and `beats.jpg`: one arrow, words and cards in sync, chips in the caption band.
 3. Listen to the seams and to every "?" and "!" line — and listen to the whole reel in one go for consistency: one
-   line that sounds like a different voice ruins it, even if it measures fine.
+   line that sounds like a different voice ruins it, even if it measures fine. No gap ≥ 0.10 s between two words
+   without punctuation (a hesitation).
 4. Frame-step (1/30 s) across every topic switch: never an empty frame.
 5. Older free-voice takes keep their old sound until **Regenerate voice** (title-bar voice popover).
