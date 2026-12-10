@@ -136,7 +136,8 @@ No other colors for brand elements. No gradients except inside mock bank cards.
   example, "…" before a reveal, real question marks.
 - **Punctuation is timing and emotion** (both voices; the free voice does it on purpose, `scripts/free-voice.py`):
   a comma is a small breath (~0.2 s), "…" a longer beat (~0.4 s), a "?" inside a line a short stop (~0.3 s); a line
-  ending in "!" is said higher and brighter (+1.5 semitones), and a "?" ends rising, so it sounds like asking.
+  ending in "?" ends rising, so it sounds like asking. A "!" gets its energy from the words and the pace — the voice
+  is never pitch-shifted for it (a lifted line sounded like a different, robotic voice).
   Give a line rhythm with them — "My trick? Same storm, new ocean, new name… the tornado's the odd one out." — but
   not everywhere: at most one "…" per line, and "!" only where Joe would really be excited (the hook, the surprising
   example, the CTA — about 3 per reel), or every line shouts and none stands out.
