@@ -144,9 +144,11 @@ if (hasVoice) {
   for (let k = 0; k < flat.length - 1; k++) {
     const cur = flat[k], nxt = flat[k + 1], natural = nxt.start - cur.end;
     const l = lines[cur.li];
-    const target = cur.last ? (l.pause != null ? l.pause : Math.min(natural, MAX_LINE)) : Math.min(natural, MAX_WORD);
+    // "…" mid-line is a written beat: keep up to 0.5s and the word's trailing-off sound (a 0.22s cap chopped it)
+    const beat = !cur.last && /(…|\.\.\.)$/.test(cur.word);
+    const target = cur.last ? (l.pause != null ? l.pause : Math.min(natural, MAX_LINE)) : Math.min(natural, beat ? (S.maxBeatGap ?? 0.5) : MAX_WORD);
     if (Math.abs(target - natural) > 0.02) {
-      const tail = Math.max(0, Math.min(0.08, natural / 2)), head = Math.max(0, Math.min(0.06, natural / 2));
+      const tail = Math.max(0, Math.min(beat ? 0.3 : 0.08, natural / 2)), head = Math.max(0, Math.min(0.06, natural / 2));
       const aSrc = cur.end + tail, bSrc = nxt.start - head;
       voiceClips.push({ at: r3(clipAt), media: r3(clipSrc), dur: r3(aSrc - clipSrc) });
       off += target - natural;
@@ -181,15 +183,17 @@ const CARDS = {};
 for (const [key, c] of Object.entries(S.cards || {})) {
   if (c.html) { CARDS[key] = c; continue; }
   const color = COLORS[c.color] || c.color || COLORS.blue;
+  // 3 facts use the compact rows (.f3) so the last one keeps its bottom margin; a long value shrinks to the 386px row
+  const f3 = (c.facts || []).length > 2, base = f3 ? 42 : 54;
   const facts = (c.facts || []).map(([k, v], i) => {
-    const id = `${key}-f${i + 1}`;
-    return `<div id="${id}" class="g-fact${popped.has(`#${id}`) ? " later" : ""}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+    const id = `${key}-f${i + 1}`, px = Math.min(base, Math.floor(386 / ([...String(v)].length * 0.6)));
+    return `<div id="${id}" class="g-fact${popped.has(`#${id}`) ? " later" : ""}"><span>${esc(k)}</span><b${px < base ? ` style="font-size:${px}px"` : ""}>${esc(v)}</b></div>`;
   });
   // "art": an inline SVG scene (420×260) instead of the big symbol; its .draw paths (pathLength="1") sketch in and
   // "motion": [{el, x, y, rot, dur, yoyo, origin, delay}] loops parts for as long as the card is on screen
   const top = c.art ? `<div class="g-art">${c.art}</div>` : `<div class="g-big" style="font-size:${bigSize(c.big || "")}px">${esc(c.big || "")}</div>`;
   CARDS[key] = { label: c.label, facts: facts.length, art: !!c.art, motion: c.motion || [], html: `
-    <div class="gcard" style="--c:${color}">
+    <div class="gcard${f3 ? " f3" : ""}" style="--c:${color}">
       <div class="g-top${c.art ? " art" : ""}">${top}${c.sub ? `<div class="g-sub">${esc(c.sub)}</div>` : ""}</div>
       <div class="g-facts">${facts.join("")}</div>
     </div>` };
@@ -221,7 +225,7 @@ pairIds.forEach((pid, pi) => {
     const showLine = pl.find((l) => l.show === side) || pl[0];
     const start = showLine.start, id = `card-${key}`;
     els.push(`<div id="${id}" class="clip card-wrap" style="left:${L.slots[side]}px" data-start="${start}" data-duration="${r3(pairEnd - start)}" data-track-index="${1 + (side === "right")}">
-        <div class="card-label"${[...CARDS[key].label].length > 11 ? ' style="font-size:60px"' : ""}>${esc(CARDS[key].label)}</div><div class="card">${CARDS[key].html}</div></div>`);
+        <div class="card-label"${[...CARDS[key].label].length > 15 ? ' style="font-size:54px"' : [...CARDS[key].label].length > 11 ? ' style="font-size:60px"' : ""}>${esc(CARDS[key].label)}</div><div class="card">${CARDS[key].html}</div></div>`);
     tl.push(`tl.fromTo("#${id}", {scale:0.4, opacity:0, y:60, rotation:${side === "left" ? -8 : 8}}, {scale:1, opacity:1, y:0, rotation:0, duration:0.5, ease:"back.out(1.9)"}, ${start});`);
     if (!isLast) tl.push(`tl.to("#${id}", {scale:0.7, opacity:0, x:${side === "left" ? -120 : 120}, duration:0.32, ease:"power2.in"}, ${r3(pairEnd - 0.32)});`);
     if (CARDS[key].art) tl.push(`tl.fromTo("#${id} .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.6, stagger:0.1, ease:"power2.out"}, ${r3(start + 0.2)});`);
@@ -240,14 +244,17 @@ pairIds.forEach((pid, pi) => {
 
 // hook scene: script.json "intro": {art: "<svg viewBox='0 0 950 630'>…", motion: [...]} shows a big animated panel
 // during the "intro" lines, so the first second is motion, not text only (viewers swipe away from a bare caption)
-const introLines = lines.filter((l) => l.pair === "intro");
-if (S.intro?.art && introLines.length) {
-  const start = introLines[0].start, end = introLines[introLines.length - 1].end;
-  els.push(`<div id="intro-scene" class="clip intro-scene" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="1">${S.intro.art}</div>`);
-  tl.push(`tl.fromTo("#intro-scene", {scale:0.7, opacity:0, rotation:-3}, {scale:1, opacity:1, rotation:0, duration:0.4, ease:"back.out(1.8)"}, ${start});`);
-  tl.push(`tl.fromTo("#intro-scene .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.7, stagger:0.15, ease:"power2.out"}, ${r3(start + 0.15)});`);
-  for (const m of S.intro.motion || []) tl.push(loopMotion(m, start, end));
-  tl.push(`tl.to("#intro-scene", {scale:0.75, opacity:0, y:-40, duration:0.3, ease:"power2.in"}, ${r3(end - 0.3)});`);
+// "scenes": {"<pair>": {art, motion}} = the same big panel behind lines with that pair (e.g. a mid-reel follow ask)
+const SCENES = { ...(S.intro ? { intro: S.intro } : {}), ...(S.scenes || {}) };
+for (const [name, sc] of Object.entries(SCENES)) {
+  const sl = lines.filter((l) => l.pair === name);
+  if (!sc?.art || !sl.length) continue;
+  const start = sl[0].start, end = sl[sl.length - 1].end, id = name === "intro" ? "intro-scene" : `scene-${name}`;
+  els.push(`<div id="${id}" class="clip intro-scene" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="1">${sc.art}</div>`);
+  tl.push(`tl.fromTo("#${id}", {scale:0.7, opacity:0, rotation:-3}, {scale:1, opacity:1, rotation:0, duration:0.4, ease:"back.out(1.8)"}, ${start});`);
+  tl.push(`tl.fromTo("#${id} .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.7, stagger:0.15, ease:"power2.out"}, ${r3(start + 0.15)});`);
+  for (const m of sc.motion || []) tl.push(loopMotion(m, start, end));
+  tl.push(`tl.to("#${id}", {scale:0.75, opacity:0, y:-40, duration:0.3, ease:"power2.in"}, ${r3(end - 0.3)});`);
   cue("whoosh", end - 0.34);
 }
 
@@ -285,6 +292,8 @@ lines.forEach((l) => {
 
 // recap: 2x2 tiles that tick in one per line and stay until the end
 const recapLines = lines.filter((l) => l.recap);
+// the solo tile's "means" is one nowrap line in a 694px box: shrink a long one (Fredoka ≈ 0.5em/char) so it never runs off the tile
+const eqFit = (t, base) => { const px = Math.min(base, Math.floor(694 / ([...t].length * 0.5))); return px < base ? ` style="font-size:${px}px"` : ""; };
 recapLines.forEach((l, k) => {
   const col = k % 2, row = Math.floor(k / 2);
   // a single tile ("Joe's tip") is one big centered tile; ≤ 2 tiles sit mid-way so the card area isn't half empty
@@ -295,7 +304,7 @@ recapLines.forEach((l, k) => {
   const y = art ? L.cardTop + 40 : L.cardTop + 40 + row * 300 + (recapLines.length <= 2 ? 150 : 0);
   const id = `recap-${k + 1}`;
   els.push(`<div id="${id}" class="clip recap-tile${solo ? " solo" : ""}${art ? " has-art" : ""}" style="left:${x}px;top:${y}px" data-start="${l.start}" data-duration="${r3(total - l.start)}" data-track-index="3">
-      ${art ? `<div class="rt-art">${l.recap.art}</div>` : ""}<div class="rt-term"${!solo && l.recap.term.length > 8 ? ' style="font-size:72px"' : ""}>${esc(l.recap.term)}</div><div class="rt-eq">${solo ? "" : "= "}${esc(l.recap.means)}</div><div class="rt-check">✓</div></div>`);
+      ${art ? `<div class="rt-art">${l.recap.art}</div>` : ""}<div class="rt-term"${!solo && l.recap.term.length > 8 ? ' style="font-size:72px"' : ""}>${esc(l.recap.term)}</div><div class="rt-eq"${solo ? eqFit(l.recap.means, art ? 56 : 64) : ""}>${solo ? "" : "= "}${esc(l.recap.means)}</div><div class="rt-check">✓</div></div>`);
   tl.push(`tl.fromTo("#${id}", {scale:0.5, opacity:0, rotation:${col ? 6 : -6}}, {scale:1, opacity:1, rotation:0, duration:0.45, ease:"back.out(2)"}, ${l.start});`);
   if (art) {
     tl.push(`tl.fromTo("#${id} .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.6, stagger:0.12, ease:"power2.out"}, ${r3(l.start + 0.25)});`);
@@ -748,7 +757,9 @@ const html = `<!doctype html>
                      box-shadow: 10px 10px 0 var(--ink); overflow: hidden; background: #fff; transform-origin: 50% 60%; z-index: 2; }
       .intro-scene svg { display: block; width: 950px; height: 630px; overflow: hidden; }
       .g-sub { font: 600 27px/1.2 "Fredoka", sans-serif; color: var(--mute); margin-top: 10px; text-align: center; padding: 0 16px; }
-      .g-facts { padding: 6px 24px; }
+      .g-facts { padding: 6px 24px 18px; }
+      .gcard.f3 .g-top.art { height: 260px; } .gcard.f3 .g-art svg { width: 365px; height: 226px; }
+      .gcard.f3 .g-fact { padding: 7px 8px 6px; } .gcard.f3 .g-fact span { font-size: 24px; } .gcard.f3 .g-fact b { font-size: 42px; }
       .g-fact { padding: 10px 8px 8px; border-bottom: 2px solid #f0f0f0; transform-origin: 50% 50%; border-radius: 10px; }
       .g-fact:last-child { border-bottom: 0; }
       .g-fact span { display: block; font: 600 27px/1.15 "Fredoka", sans-serif; color: var(--mute); }
