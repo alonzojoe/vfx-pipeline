@@ -90,4 +90,7 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 | Reel quieter than other Shorts (−19.5 LUFS) | No loudness pass | `render.sh` normalizes every render to −14 LUFS / −1.5 dBTP |
 | Free voice: short lines slow and flat ("no emotion, slow-mo") | Kokoro spoke one sentence at a time | Beats (`chunks()`), short lines alone ×1.25 — docs/learnings-free-voice-reel.md |
 | Free voice: a cut at commas / "…" | Pause inserted while the voice still sounded + the builder trimmed mid-line pauses to 0.28 s | Zero-crossing cut + fades (`add_pauses()`); builder keeps punctuation pauses up to `maxBeatGap` 0.5 s |
-| Free voice: questions sound like statements | Kokoro drops an octave across the last word | `emotion()` steers the last word to end higher (rubberband); "!" lines +1.5 semitones |
+| Free voice: questions sound like statements | Kokoro drops an octave across the last word | `emotion()` steers the last word to end higher (rubberband, max 4 semitones) |
+| Free voice: hook and "!" lines robotic, "voice not consistent" | Whole "!" lines were pitch-shifted +1.5 semitones | No pitch shift for "!" (`EXCITED` = 0) — energy from the script and pace |
+| Free voice: uneven pauses at the end | Pause targets spread out; Kokoro's long silences never shortened | Closer targets + too-long pauses trimmed, one even gap between lines |
+| One blank frame at the topic switch (22.5 s) | Cards, caption and sticker swapped on the same frame; the new sticker started at opacity 0 | Stickers start visible and spring up; frame-step every topic switch |

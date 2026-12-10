@@ -378,7 +378,9 @@ lines.forEach((l, i) => {
     const id = `react-${i + 1}`;
     const p = charPlace(l.react, cx);
     els.push(`<img id="${id}" class="clip reaction" src="${STICKER_URL}/${l.react}.png" alt="" style="left:${r1(p.left)}px;top:${r1(p.top)}px;width:${r1(p.w)}px;height:${r1(p.h)}px" data-start="${l.start}" data-duration="${r3(lines[j].end - l.start)}" data-track-index="5" />`);
-    tl.push(`tl.fromTo("#${id}", {scaleX:1.14, scaleY:0.86, y:40, opacity:0}, {scaleX:1, scaleY:1, y:0, opacity:1, duration:0.42, ease:"elastic.out(1, 0.55)"}, ${l.start});`);
+    // starts visible (squashed, a little low) and springs up: fading in from 0 left one frame with no avatar at every
+    // sticker change — at a topic switch, with the cards and caption also swapping, the whole frame went blank
+    tl.push(`tl.fromTo("#${id}", {scaleX:1.14, scaleY:0.86, y:40}, {scaleX:1, scaleY:1, y:0, duration:0.42, ease:"elastic.out(1, 0.55)"}, ${l.start});`);
     // (no ink "impact burst" lines: they read as stray doodles once the sticker slides — removed after review)
 
     // arrow from fingertip → target card
