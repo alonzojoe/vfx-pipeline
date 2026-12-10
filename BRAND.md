@@ -136,8 +136,8 @@ No other colors for brand elements. No gradients except inside mock bank cards.
   example, "…" before a reveal, real question marks.
 - **Punctuation is timing and emotion** (both voices; the free voice does it on purpose, `scripts/free-voice.py`):
   a comma is a small breath (~0.2 s), "…" a longer beat (~0.4 s), a "?" inside a line a short stop (~0.3 s); a line
-  ending in "?" ends rising, so it sounds like asking. A "!" gets its energy from the words and the pace — the voice
-  is never pitch-shifted for it (a lifted line sounded like a different, robotic voice).
+  The free voice is never pitch-shifted (a shifted line sounded like a different, robotic voice): a "!" and a "?" get
+  their energy from the words and the pace — short, real questions; "!" on a line that's really surprising.
   Give a line rhythm with them — "My trick? Same storm, new ocean, new name… the tornado's the odd one out." — but
   not everywhere: at most one "…" per line, and "!" only where Joe would really be excited (the hook, the surprising
   example, the CTA — about 3 per reel), or every line shouts and none stands out.
@@ -148,7 +148,7 @@ No other colors for brand elements. No gradients except inside mock bank cards.
     lines in a row with the same opener;
   - numbers and units as they're said: "74 miles an hour" (not "74 mph"), "about 10 minutes"; no "/", "&", "e.g.",
     "vs.", parentheses, emoji or ALL CAPS in spoken lines — the card can show the short form;
-  - questions that really ask (the voice lifts them): "What's the difference?", "A cyclone?"; answer right after;
+  - questions that really ask, short and direct: "What's the difference?", "A cyclone?"; answer right after;
   - read it out loud once: if you'd run out of breath or it sounds like a definition, rewrite it.
 - **New reels use library sounds only** (uisfx CC0 + earshot renders, `input/general/sfx/LICENSES.md`): Joe's 6
   downloaded SFX have unknown sources (Content ID risk for YPP), so they stay only in the older reels.

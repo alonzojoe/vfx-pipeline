@@ -54,7 +54,7 @@ Rules:
   beat before a reveal, real question marks. The ElevenLabs voice turns punctuation into tone, so a flat script
   sounds robotic. No ALL CAPS, no emoji in spoken lines.
 - Punctuation is timing and emotion, in both voices: a comma = a small breath (~0.2 s), "…" = a longer beat (~0.4 s), a
-  "?" inside a line = a short stop (~0.3 s); "?" ends rising (it sounds like asking); "!" is not pitch-shifted — its energy comes from the words and the pace.
+  "?" inside a line = a short stop (~0.3 s); the voice is never pitch-shifted, so "!" and "?" get their energy from the words and the pace.
   Place breaths where Joe would breathe — lists and the Joe's tip line especially ("Same storm, new ocean, new name…
   the tornado's the odd one out.") — at most one "…" per line, "!" only where he'd really be excited (~3 per reel).
 - Natural speech (BRAND.md "Write it the way Joe would say it out loud"): one idea per line (5–14 words), "you" and
