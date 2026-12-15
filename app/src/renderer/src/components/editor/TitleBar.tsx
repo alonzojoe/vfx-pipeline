@@ -107,19 +107,22 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 items-center gap-2 rounded-lg border border-input bg-surface-2 px-2.5 text-sm hover:bg-surface-3"
+        title={project?.name}
+        className="grid h-8 grid-flow-col grid-cols-[auto_minmax(72px,max-content)] items-center gap-2 rounded-lg border border-input bg-surface-2 px-2.5 text-sm hover:bg-surface-3"
       >
-        <Folder className="h-3.5 w-3.5 text-muted-foreground" />
+        <Folder className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        {/* a long name gives way first, down to 72px: it ends in "…" (full name on hover) so the buttons on the right
+            always fit. Grid, not flex: the button's own minimum is then icon + 72px + NEW + chevron, never less. */}
         <span data-reel-name className="max-w-[220px] truncate">{project?.name ?? 'No reel'}</span>
-        {project?.draft && <span className="rounded-full bg-primary/15 px-2 text-[11px] font-semibold text-primary">NEW</span>}
-        <ChevronDown className="h-3 w-3 text-muted-foreground" />
+        {project?.draft && <span className="shrink-0 rounded-full bg-primary/15 px-2 text-[11px] font-semibold text-primary">NEW</span>}
+        <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
       </button>
       <button
         aria-label={project ? `Delete the reel ${project.name}` : 'Delete this reel'}
         title={busy ? 'Wait for the current run to finish' : 'Delete this reel (script, voice, video)'}
         disabled={!project || !!busy}
         onClick={askDelete}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-surface-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-input bg-surface-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -212,7 +215,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
   const ready = !!project && !project.draft
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-primary">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
             <polygon points="7 4 20 12 7 20" />
@@ -223,34 +226,37 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
 
       <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} />
 
-      <div className="flex-1" />
+      <div className="min-w-0 flex-1" />
 
-      <div className="hidden items-center gap-1.5 text-xs min-[1400px]:flex" aria-label="Pipeline">
+      <div className="hidden shrink-0 items-center gap-1.5 text-xs min-[1400px]:flex" aria-label="Pipeline">
         <Stage label="Script" state={stages.script} />
         <Stage label="Voice" state={stages.voice} />
         <Stage label="Build" state={stages.build} />
         <Stage label="Render" state={stages.render} />
       </div>
 
-      <ThemeSwitch />
-      <div className="flex items-center gap-1.5" aria-label="Voice">
-        <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
-        <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
-      </div>
+      {/* the controls never shrink: when space runs out, the reel name gives way (and labels hide, below) */}
+      <div className="flex shrink-0 items-center gap-3">
+        <ThemeSwitch />
+        <div className="flex items-center gap-1.5" aria-label="Voice">
+          <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
+          <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
+        </div>
 
-      <Button variant="outline" className="no-drag" onClick={onReview} disabled={!ready || !!busy}>
-        <ClipboardCheck />
-        Review
-      </Button>
-      <FpsSwitch fps={fps} onFps={onFps} disabled={busy === 'render' || busy === 'make'} />
-      <Button variant="outline" className="no-drag" onClick={onExport} disabled={!ready || !!busy}>
-        <Download />
-        {busy === 'render' ? 'Exporting…' : 'Export'}
-      </Button>
-      <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
-        <Plus />
-        New reel
-      </Button>
+        <Button variant="outline" className="no-drag" onClick={onReview} disabled={!ready || !!busy}>
+          <ClipboardCheck />
+          Review
+        </Button>
+        <FpsSwitch fps={fps} onFps={onFps} disabled={busy === 'render' || busy === 'make'} />
+        <Button variant="outline" className="no-drag" onClick={onExport} disabled={!ready || !!busy}>
+          <Download />
+          {busy === 'render' ? 'Exporting…' : 'Export'}
+        </Button>
+        <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
+          <Plus />
+          New reel
+        </Button>
+      </div>
     </header>
   )
 })
