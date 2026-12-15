@@ -44,7 +44,7 @@ function Stage({ label, state }: { label: string; state: StageState }): JSX.Elem
   return (
     <span
       className={cn(
-        'flex items-center gap-1.5 rounded-full px-2 py-0.5',
+        'flex items-center gap-1.5 rounded-full px-1.5 py-0.5 min-[1600px]:px-2',
         state === 'done' && 'bg-emerald-500/15 text-foreground',
         state === 'doing' && 'bg-primary/15 text-foreground',
         state === 'todo' && 'text-muted-foreground'
@@ -108,7 +108,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         title={project?.name}
-        className="grid h-8 grid-flow-col grid-cols-[auto_minmax(72px,max-content)] items-center gap-2 rounded-lg border border-input bg-surface-2 px-2.5 text-sm hover:bg-surface-3"
+        className="grid h-8 grid-flow-col grid-cols-[auto_minmax(72px,max-content)] items-center gap-2 rounded-lg text-left border border-input bg-surface-2 px-2.5 text-sm hover:bg-surface-3"
       >
         <Folder className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         {/* a long name gives way first, down to 72px: it ends in "…" (full name on hover) so the buttons on the right
@@ -213,22 +213,26 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
 
 export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen, onRegenerateVoice, canVoice }: Props): JSX.Element {
   const ready = !!project && !project.draft
+  const exportLabel = busy === 'render' ? 'Exporting…' : 'Export'
+  // Responsive (docs/app-layout.md, checked by `npm run check:titlebar` from 1100px — the window's minWidth — up):
+  // < 1280px: logo without "vfx Studio", Review and Export as icon buttons; < 1600px: tighter gaps and stage pills;
+  // ≥ 1400px: the Script · Voice · Build · Render stages. A long reel name ends in "…" before anything else moves.
   return (
-    <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
-      <div className="flex shrink-0 items-center gap-2">
+    <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-2 border-b bg-titlebar pl-[84px] pr-3 min-[1600px]:gap-3">
+      <div className="flex shrink-0 items-center gap-2" title="vfx Studio">
         <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-primary">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
             <polygon points="7 4 20 12 7 20" />
           </svg>
         </span>
-        <span className="whitespace-nowrap font-semibold tracking-tight">vfx Studio</span>
+        <span className="hidden whitespace-nowrap font-semibold tracking-tight min-[1280px]:inline">vfx Studio</span>
       </div>
 
       <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} />
 
       <div className="min-w-0 flex-1" />
 
-      <div className="hidden shrink-0 items-center gap-1.5 text-xs min-[1400px]:flex" aria-label="Pipeline">
+      <div className="hidden shrink-0 items-center gap-1 text-xs min-[1400px]:flex min-[1600px]:gap-1.5" aria-label="Pipeline">
         <Stage label="Script" state={stages.script} />
         <Stage label="Voice" state={stages.voice} />
         <Stage label="Build" state={stages.build} />
@@ -236,21 +240,21 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
       </div>
 
       {/* the controls never shrink: when space runs out, the reel name gives way (and labels hide, below) */}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 min-[1600px]:gap-3">
         <ThemeSwitch />
         <div className="flex items-center gap-1.5" aria-label="Voice">
           <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
           <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
         </div>
 
-        <Button variant="outline" className="no-drag" onClick={onReview} disabled={!ready || !!busy}>
+        <Button variant="outline" className="no-drag px-2.5 min-[1280px]:px-3" aria-label="Review" title="Review the reel" onClick={onReview} disabled={!ready || !!busy}>
           <ClipboardCheck />
-          Review
+          <span className="hidden min-[1280px]:inline">Review</span>
         </Button>
         <FpsSwitch fps={fps} onFps={onFps} disabled={busy === 'render' || busy === 'make'} />
-        <Button variant="outline" className="no-drag" onClick={onExport} disabled={!ready || !!busy}>
+        <Button variant="outline" className="no-drag px-2.5 min-[1280px]:px-3" aria-label={exportLabel} title={exportLabel} onClick={onExport} disabled={!ready || !!busy}>
           <Download />
-          {busy === 'render' ? 'Exporting…' : 'Export'}
+          <span className="hidden min-[1280px]:inline">{exportLabel}</span>
         </Button>
         <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
           <Plus />
