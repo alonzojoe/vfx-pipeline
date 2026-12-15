@@ -1,23 +1,35 @@
-# vfx Studio title bar layout
+# vfx Studio header: title bar + reel bar
 
-The title bar fits every window width the app allows, from **1100px** (the window's `minWidth`) up, whatever the
-reel's name. "New reel" is always fully visible.
+The top of the window has two rows. Both fit every window width the app allows, from **1100px** (the window's
+`minWidth`) up, whatever the reel's name, so "New reel" and "Export" are always fully visible.
 
-![The title bar at 1100, 1280, 1440 and 1920px with a long reel name](screenshots/titlebar-widths.png)
+![The title bar and reel bar at 1100, 1440 and 1920px with long reel names](screenshots/titlebar-widths.png)
 
-## What gives way, in order
+## The two rows (header B, picked Dec 16, 2026)
 
-| Window width | Title bar |
-|---|---|
-| any | A long reel name ends in **"…"**. Hovering over the picker shows the full name. The name shrinks first, down to 72px, before anything else moves. |
-| < 1280px | Logo without the "vfx Studio" text. **Review** and **Export** become icon buttons, with their names on hover and for VoiceOver. |
-| < 1400px | The Script · Voice · Build · Render stages are hidden. |
-| < 1600px | Gaps and the stage pills are tighter. |
+The old header had 11 controls in one row, all the same weight, and the theme sat next to the buttons you press every
+reel. It is now split by **what each control is about**:
 
-The controls on the right never shrink: theme, voice, Warm · Clear · Raw, Review, 30/60, Export and New reel.
-Only the reel name gives way, and the labels hide at the widths above.
+| Row | What's in it | File |
+|---|---|---|
+| **Title bar** (52px, drags the window) | Logo + "vfx Studio" · reel picker · New reel · ⋯ menu | `TitleBar.tsx`, `AppMenu.tsx` |
+| **Reel bar** (44px, right under it) | Script · Voice · Build · Render steps · voice engine · Warm/Clear/Raw · 30/60 · Review · Export | `ReelBar.tsx` |
 
-The reel picker is a small grid, `auto | minmax(72px, max-content) | …`. Its own minimum is then the folder icon, 72px of name, the NEW pill and the chevron. It can never be squeezed until its contents spill out. A flex button with `min-w-0` could, and that is how the bug looked: the name, the NEW pill and the trash button piled over the theme switch.
+What moved:
+- **Theme** (Match macOS / Light / Dark) → the **⋯ menu** at the end of the title bar. You set it once, so it doesn't
+  need a place in the row.
+- **Delete reel** (the trash button beside the name) → the **reel picker menu**, under Clean up, as
+  "Delete <reel>…". It opens the same confirmation with sizes (`docs/cleanup.md`).
+- The **steps** are a stepper on the left of the reel bar: ✓ green when done, pulsing orange while running, an empty
+  circle when not yet. They always show now, at every width.
+- **Voice, Warm/Clear/Raw, 30/60, Review, Export** sit together on the right of the reel bar, with their labels at
+  every width.
+
+A long reel name ends in **"…"**, and hovering over the picker shows the full name. The picker is a small grid,
+`auto | minmax(72px, max-content) | …`, so it can never be squeezed smaller than what it holds.
+
+The mockup with the options (now, A: one clean row, B: this one) is the "vfx Studio header and performance tracker"
+design canvas.
 
 ## The checker
 
@@ -25,7 +37,8 @@ The reel picker is a small grid, `auto | minmax(72px, max-content) | …`. Its o
 cd app && npm run check:titlebar     # builds, then checks; exit 1 if anything is wrong
 ```
 
-The checker opens the real title bar (`src/renderer/src/check/TitleBarCheck.tsx`) in a hidden window (`src/main/check.ts`). It runs **4 cases** at **7 widths** (1100, 1180, 1280, 1366, 1440, 1600, 1920).
+The checker opens the real title bar and reel bar (`src/renderer/src/check/TitleBarCheck.tsx`) in a hidden window
+(`src/main/check.ts`). It runs **4 cases** at **7 widths** (1100, 1180, 1280, 1366, 1440, 1600, 1920): 28 layouts.
 
 The 4 cases:
 - `short`: money-terms with ElevenLabs.
@@ -33,22 +46,30 @@ The 4 cases:
 - `huge`: a 70-character name, the NEW pill, "Exporting…" and Isabella. This is the worst case.
 - `none`: no reel.
 
-For each of the 28 layouts it reports:
-- the title bar overflowing;
-- any control cut off on the right, or sitting under the macOS window buttons;
+For both bars, it reports:
+- the bar overflowing;
+- any control cut off on the right (and, in the title bar, under the macOS window buttons);
 - any two controls overlapping;
-- anything spilling out of its control, or a clipped label (badges such as the orange "no voice" dot may stick out);
-- "New reel" missing;
-- a long name with no "…", no full-name tooltip, or squeezed below 64px.
+- anything spilling out of its control, or a clipped label (badges such as the orange "no voice" dot may stick out).
 
-It saves a screenshot of every layout to `app/out/check/titlebar-<case>-<width>.png`. Look at the narrowest one and the long-name ones too: the numbers can pass while something still looks off.
+On top of that:
+- **Title bar:** "New reel" missing; a long name with no "…", no full-name tooltip, or squeezed below 64px.
+- **Reel bar:** a step (Script, Voice, Build, Render) or Export missing.
+
+It saves a screenshot of every layout (both rows) to `app/out/check/titlebar-<case>-<width>.png`. Look at the
+narrowest one and the long-name ones too: the numbers can pass while something still looks off.
 
 On Linux, for example in a cloud session, run it under a virtual display: `xvfb-run -a npx electron --no-sandbox out/main/check.js` after `npm run build`.
 
 **When it runs:**
-- `./scripts/ship.sh` runs it whenever a commit touches the title bar or a control in it.
-- The app-engineer agent runs it before every title bar commit.
+- `./scripts/ship.sh` runs it whenever a commit touches the title bar, the reel bar, the ⋯ menu or a control in them.
+- The app-engineer agent runs it before every header commit.
 
-**When the bar changes:**
-- Adding a control to the bar → show it in the cases, give it a short or icon-only form for narrow windows, and keep all 28 layouts passing.
+**When the header changes:**
+- Adding a control → put it in the row it belongs to (app-wide → title bar or ⋯ menu; about the open reel → reel bar), show it in the cases, and keep all 28 layouts passing.
 - Raising or lowering the window's `minWidth` in `src/main/index.ts` → change `WIDTHS` in `src/main/check.ts` to match.
+
+## History
+
+- Dec 15, 2026: one-row title bar made responsive (long names end in "…"; labels hid below 1280px) + this checker.
+- Dec 16, 2026: split into title bar + reel bar (header B); theme → ⋯ menu; Delete reel → reel menu.

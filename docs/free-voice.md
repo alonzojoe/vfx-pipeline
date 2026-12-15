@@ -27,7 +27,7 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
    it's another); **More voices · 22** opens all 28 and **Fewer voices** folds them back. (It started with six; all 28
    since December 9, 2026.) The line under it
    says the cost: "about 650 credits per take" or "runs on your Mac · no credits".
-3. **For an open reel:** the title bar's voice group gets a button in front of Warm · Clear · Raw showing the reel's
+3. **For an open reel:** the reel bar's voice group gets a button in front of Warm · Clear · Raw showing the reel's
    voice ("ElevenLabs ▾" / "Free · Michael ▾"). It opens a box to switch engine and voice; the box says what the switch
    costs before **Use …** is pressed, then the app makes the new take.
 4. **Switching back is free:** every take is kept per engine + voice + words. Going back to a take the reel already had
@@ -60,11 +60,11 @@ Idea from [artemnovitckii/claude-animation-skills](https://github.com/artemnovit
 
 ## The chat box (new reel)
 With Free voice picked, the chat box shows one line, like the ElevenLabs one: "Michael ▶ · no credits · on your Mac ·
-Change voice". ▶ plays the picked voice; **Change voice** opens the title-bar voice popover (six voices, ▶ samples,
+Change voice". ▶ plays the picked voice; **Change voice** opens the reel-bar voice popover (six voices, ▶ samples,
 More voices), and the line follows what you pick there.
 
 ## Regenerate voice
-The title-bar voice popover has **Regenerate voice** when the picked voice is the one the reel uses: a fresh take
+The reel-bar voice popover has **Regenerate voice** when the picked voice is the one the reel uses: a fresh take
 (`revoice` run = `voice-take.mjs --force` → `voice-fx.mjs` → `build.mjs`), cost shown first — free with the free
 voice, about N credits with ElevenLabs. A reel with no voice yet shows an orange dot on the voice button and the
 button says **Make voice** (the free voice installs first if it isn't on the Mac). A chat reply on a reel with no
@@ -110,7 +110,7 @@ celsius-fahrenheit-km-miles the ElevenLabs take is 37.7 s and the free (Adam) ta
 (~160 words a minute). The ▶ samples are made at 1.08 and play at the reel's own speed (pitch kept).
 
 ## Hearing a voice first
-Every free voice tile (new-reel box and title-bar popover) has a ▶ button that plays a ~5 s sample: "Hey, I'm Adam.
+Every free voice tile (new-reel box and reel-bar popover) has a ▶ button that plays a ~5 s sample: "Hey, I'm Adam.
 This is a lake. This is a pond. How are they different?" One plays at a time, the button turns into ■ while it plays,
 and closing the picker stops it. The samples live in `input/general/voice/free-samples/<id>.mp3` (64 kbps mono, ~40 KB
 each), so they play before the free voice is installed. `./scripts/free-voice-samples.sh` remakes them — run it after

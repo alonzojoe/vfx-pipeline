@@ -3,7 +3,8 @@ import type { Clip } from '../../shared/types'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MediaBin } from '@/components/editor/MediaBin'
-import { TitleBar, type Stages } from '@/components/editor/TitleBar'
+import { TitleBar } from '@/components/editor/TitleBar'
+import { ReelBar, type Stages } from '@/components/editor/ReelBar'
 import { useVfx } from '@/hooks/useVfx'
 import { usePlayback } from '@/hooks/usePlayback'
 import { useAudioEngine } from '@/hooks/useAudioEngine'
@@ -267,13 +268,17 @@ export default function App(): JSX.Element {
         <TitleBar
           project={summary}
           projects={vfx.projects}
-          stages={stages}
           busy={runs.active?.kind ?? null}
           onProject={vfx.setCurrent}
           onReelDeleted={() => void vfx.loadProjects()}
           onCleanedUp={() => void Promise.all([vfx.loadProjects(), vfx.reload()])}
           onRefresh={refreshReels}
           onNew={newReel}
+        />
+        <ReelBar
+          project={summary}
+          stages={stages}
+          busy={runs.active?.kind ?? null}
           onReview={onReview}
           onExport={onExport}
           fps={fps}
