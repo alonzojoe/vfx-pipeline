@@ -199,7 +199,8 @@ YouTube pays for original, authored content and refuses "content that looks like
 - **Clean up** (reel picker): deletes every topic's whole `output/<topic>/` folder (video + review), never
   `hyperframes/` or `input/`. **Delete reel** (trash beside the reel name): the open reel's `hyperframes/`, `input/`,
   `output/` and Remotion folders. Both validate first with sizes; paths re-checked in main (`services/cleanup.ts`,
-  `docs/cleanup.md`).
+  `docs/cleanup.md`). Both measure (and Clean up deletes) in parallel; the reel list and open reel reload after each,
+  and the picker re-reads reel states on every open.
 - Run: `cd app && npm install && npm run dev`. Build dmgs (Apple Silicon + Intel): `npm run dist:mac`.
 - Timeline edits live in `hyperframes/<project>/overrides.json` and are applied by every `build.mjs` through
   `scripts/overrides.mjs` — new projects copied from `hyperframes/business-terms/` already include that call.

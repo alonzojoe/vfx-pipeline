@@ -73,6 +73,18 @@ async function main(): Promise<void> {
   assert.deepEqual(await deleteReel(root, 'lake'), { freed: 0, removed: 0, reels: 0, skipped: ['lake'] })
 
   assert.deepEqual(await scanCleanup(join(root, 'nowhere')), { reels: [], bytes: 0, folders: 0 })
+
+  // ---- measured in parallel: deep folders with many files still add up exactly ----
+  let want = 0
+  for (let i = 0; i < 120; i++) {
+    file(`output/deep/review/v${i % 3}/frames/${i % 7}/f${i}.jpg`, i + 1)
+    want += i + 1
+  }
+  file('output/deep/deep-final_edit.mp4', 777)
+  const deep = (await scanCleanup(root)).reels.find((r) => r.name === 'deep')
+  assert.equal(deep?.bytes, want + 777)
+  assert.deepEqual(await runCleanup(root, ['output/deep', 'output/deep']), { freed: want + 777, removed: 1, reels: 1, skipped: [] })
+  assert.ok(!has('output/deep'))
   console.log('cleanup ✓')
 }
 
