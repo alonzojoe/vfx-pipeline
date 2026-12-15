@@ -4,9 +4,10 @@
 // otherwise it's estimated so you can preview before generating the voice.
 //   node build.mjs              → writes index.html
 //   node build.mjs --print-text → prints the voiceover text (used by make.sh)
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { applyOverrides } from "../../scripts/overrides.mjs";
 
@@ -539,11 +540,23 @@ if (BRAND?.handle) {
 // audio
 voiceClips.forEach((v, i) => audio.push(`<audio id="voice-${i + 1}" src="assets/voice/script.mp3" data-start="${v.at}" data-media-start="${v.media}" data-duration="${v.dur}" data-volume="1" data-fade-in="${i ? 0.02 : 0}" data-fade-out="0.03" data-track-index="10"></audio>`));
 // ---- sound mix: variants rotate per occurrence, optional quiet layers, tiny humanized timing/volume ----
+// Sound durations are kept between builds (one ffprobe per new or changed file, not per file per build): the app
+// rebuilds after every chat edit, and probing ~20 sounds each time was most of the build. Keyed by the real path +
+// size + modified time, so a replaced sound is probed again.
+const DUR_FILE = join(tmpdir(), "vfx-sfx-durations.json");
+let durDisk = {}; try { durDisk = JSON.parse(readFileSync(DUR_FILE, "utf8")); } catch { durDisk = {}; }
+let durDirty = false;
 const durCache = {};
 const durOf = (src) => {
-  if (durCache[src] != null) return durCache[src];
-  try { durCache[src] = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", join(HERE, src)], { encoding: "utf8" }).trim()) || 1.2; }
-  catch { console.warn(`⚠ missing sfx file ${src}`); durCache[src] = null; }
+  if (durCache[src] !== undefined) return durCache[src];
+  const abs = join(HERE, src);
+  let key = null;
+  try { const st = statSync(abs); key = `${abs}|${st.size}|${Math.round(st.mtimeMs)}`; } catch { /* missing: ffprobe reports it */ }
+  if (key && durDisk[key]) return (durCache[src] = durDisk[key]);
+  try {
+    durCache[src] = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", abs], { encoding: "utf8" }).trim()) || 1.2;
+    if (key) { durDisk[key] = durCache[src]; durDirty = true; }
+  } catch { console.warn(`⚠ missing sfx file ${src}`); durCache[src] = null; }
   return durCache[src];
 };
 const ctaL = lines.find((l) => l.cta);
@@ -794,4 +807,5 @@ const html = `<!doctype html>
 </html>
 `;
 writeFileSync(join(HERE, "index.html"), html);
+if (durDirty) try { writeFileSync(DUR_FILE, JSON.stringify(durDisk)); } catch { /* cache only */ }
 console.log(`✓ index.html  ${total.toFixed(1)}s  bg: ${BG || "none"}  cta: ${CTA_TYPE || "none"} "${S.lines.find((l) => l.cta)?.text || ""}"  ${hasVoice ? "(synced to voice)" : "(ESTIMATED timing, no voice yet)"}  · ${lines.length} lines · ${sfxCues.length} sfx${OV.moved || OV.added ? `  · overrides: ${OV.moved} moved, ${OV.added} added` : ""}`);
