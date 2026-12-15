@@ -190,6 +190,9 @@ YouTube pays for original, authored content and refuses "content that looks like
 ## vfx Studio app (`app/`)
 - Mac editor for this pipeline (Electron + React + TS + Tailwind + shadcn/ui): media bin, frame-accurate preview,
   timeline, inspector, Claude Code chat, Make reel / Review buttons. See `app/README.md`.
+- **Title bar fits every width** from 1100px (window minWidth): a long reel name ends in "…", labels hide on narrow
+  windows, "New reel" always whole. `cd app && npm run check:titlebar` checks 28 layouts (4 cases × 7 widths) and saves
+  screenshots to `app/out/check/` — run it after any title bar change (`ship.sh` does). Rules: `docs/app-layout.md`.
 - **Usage bars** (timeline toolbar, beside Zoom): ElevenLabs credits left (`GET /v1/user/subscription`, key read from `.env` in the main
   process only — never sent to the window or logged) and Claude plan limits left (Claude Code's `rate_limit_event`
   stream-json lines from every chat, or a tiny Haiku ping when stale). Last readings in userData `usage.json`.
