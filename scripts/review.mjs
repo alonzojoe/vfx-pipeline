@@ -49,6 +49,19 @@ const ends = [...sd.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+
 const gaps = starts.map((s, i) => [s, ends[i]?.[1] ?? dur - s]).filter(([s, d]) => s > 0.3 && s + d < dur - 0.3);
 check(gaps.length ? "warn" : true, "No dead air > 0.8s mid-video", gaps.length ? gaps.map(([s, d]) => `${s.toFixed(2)}s (${d.toFixed(2)}s)`).join(", ") : "none");
 
+// ---- the hook frame: frame 0 is the swipe-or-stay moment AND the cover YouTube/TikTok show. Count "content" pixels
+// (ink, colour, the hook headline and scene) in the top part, above the sticker: paper texture alone scores ~0%.
+// The hurricane reel before the frame-0 fix scored 0% (empty paper + a small sticker); with the headline + scene 28%.
+const hookFrame = (t) => {
+  const r = spawnSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", video, "-frames:v", "1", "-vf", "crop=1080:1000:0:0,scale=108:100", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
+  const px = r.stdout; if (!px || px.length < 108 * 100 * 3) return null;
+  let on = 0;
+  for (let i = 0; i < px.length; i += 3) { const hi = Math.max(px[i], px[i + 1], px[i + 2]), lo = Math.min(px[i], px[i + 1], px[i + 2]); if (hi - lo > 50 || hi < 110) on++; }
+  return Math.round((on / (px.length / 3)) * 100);
+};
+const f0 = hookFrame(0);
+check(f0 == null ? "warn" : f0 >= 8 ? true : false, "Hook on screen at frame 0 (the cover + swipe moment)", f0 == null ? "could not read frame 0" : `${f0}% of the top 1000px is content (needs ≥ 8%: headline + hook scene, not empty paper)`);
+
 // ---- beats from the edit (line starts, actions) + voice seams
 const html = join(ROOT, "hyperframes", project, "index.html");
 let beats = [], seams = [];
