@@ -2,7 +2,8 @@
 # Fast check + commit for one logical step.
 #   ./scripts/ship.sh "feat: add timeline zoom"            # stage changed TRACKED files, check what they touch, commit
 #   ./scripts/ship.sh "fix: arrow lands on card" app/src     # only these paths (new files: name them here)
-# Checks run only for the areas you touched: app/ → typecheck + tests (+ build with SHIP_BUILD=1);
+# Checks run only for the areas you touched: app/ → typecheck + tests (+ build with SHIP_BUILD=1; title bar →
+# npm run check:titlebar);
 # hyperframes/<p>/ → build.mjs + hyperframes lint. Never adds Claude attribution. Message must be "type: message".
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,6 +23,13 @@ if echo "$FILES" | grep -q '^app/'; then
   echo "▸ app: typecheck + tests"
   (cd app && npm run -s typecheck && npm test --silent)
   [ "${SHIP_BUILD:-0}" = 1 ] && (cd app && npm run -s build >/dev/null && echo "  build ✓")
+fi
+# title bar (or anything in it) changed → the layout checker: every width from 1100px, long names (docs/app-layout.md)
+if echo "$FILES" | grep -qE '^app/(src/renderer/src/(components/editor/(TitleBar|ThemeSwitch|FpsSwitch|VoiceFxSwitch|VoiceEngine)\.tsx|components/ui/button\.tsx|check/|styles/)|tailwind\.config\.ts)'; then
+  echo "▸ app: title bar layout check"
+  LOG="$(mktemp)"
+  if (cd app && npm run -s check:titlebar >"$LOG" 2>&1); then tail -1 "$LOG"; else grep -E '^(✗|    -)' "$LOG"; rm -f "$LOG"; exit 1; fi
+  rm -f "$LOG"
 fi
 for p in $(echo "$FILES" | grep -oE '^hyperframes/[^/_][^/]*' | sort -u | cut -d/ -f2); do
   [ -f "hyperframes/$p/build.mjs" ] || continue
