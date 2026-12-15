@@ -4,9 +4,10 @@
 // otherwise it's estimated so you can preview before generating the voice.
 //   node build.mjs              → writes index.html
 //   node build.mjs --print-text → prints the voiceover text (used by make.sh)
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { applyOverrides } from "../../scripts/overrides.mjs";
 
@@ -169,6 +170,10 @@ const lastLine = lines[lines.length - 1];
 const total = r3(lastLine.words[lastLine.words.length - 1].end + (S.outro ?? 1));
 lines.forEach((l, i) => { l.end = i < lines.length - 1 ? lines[i + 1].start : total; });
 
+// anything that starts before this is on the first frame (the hook + the cover): it must already be visible there
+const HOOK_AT = 0.05;
+const norm = (x) => (x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
 // ---------- cards: from script.json "cards" ----------
 // Two-comparison format (BRAND.md §2): every card is data, no hand-written HTML needed:
 //   "cards": { "celsius": { "label": "Celsius", "big": "°C", "sub": "most of the world", "color": "blue",
@@ -188,7 +193,11 @@ for (const [key, c] of Object.entries(S.cards || {})) {
   const f3 = (c.facts || []).length > 2, base = f3 ? 42 : 54;
   const facts = (c.facts || []).map(([k, v], i) => {
     const id = `${key}-f${i + 1}`, px = Math.min(base, Math.floor(386 / ([...String(v)].length * 0.6)));
-    return `<div id="${id}" class="g-fact${popped.has(`#${id}`) ? " later" : ""}"><span>${esc(k)}</span><b${px < base ? ` style="font-size:${px}px"` : ""}>${esc(v)}</b></div>`;
+    const fact = `<div id="${id}" class="g-fact${popped.has(`#${id}`) ? " later" : ""}"><span>${esc(k)}</span><b${px < base ? ` style="font-size:${px}px"` : ""}>${esc(v)}</b></div>`;
+    // a fact that pops in later leaves no blank white: its label already shows with a "?" (a teaser for the answer),
+    // and the answer pops over it on the spoken word
+    const ph = popped.has(`#${id}`) ? `<div id="${id}-ph" class="g-fact g-ph"><span>${esc(k)}</span><b>?</b></div>` : "";
+    return `<div class="g-slot">${ph}${fact}</div>`;
   });
   // "art": an inline SVG scene (420×260) instead of the big symbol; its .draw paths (pathLength="1") sketch in and
   // "motion": [{el, x, y, rot, dur, yoyo, origin, delay}] loops parts for as long as the card is on screen
@@ -252,11 +261,51 @@ for (const [name, sc] of Object.entries(SCENES)) {
   if (!sc?.art || !sl.length) continue;
   const start = sl[0].start, end = sl[sl.length - 1].end, id = name === "intro" ? "intro-scene" : `scene-${name}`;
   els.push(`<div id="${id}" class="clip intro-scene" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="1">${sc.art}</div>`);
-  tl.push(`tl.fromTo("#${id}", {scale:0.7, opacity:0, rotation:-3}, {scale:1, opacity:1, rotation:0, duration:0.4, ease:"back.out(1.8)"}, ${start});`);
-  tl.push(`tl.fromTo("#${id} .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.7, stagger:0.15, ease:"power2.out"}, ${r3(start + 0.15)});`);
+  if (start < HOOK_AT) {
+    // the reel's first frame is the hook AND the cover the feeds show: the scene is already there, fully drawn, and
+    // only settles (it used to pop in from nothing, so frame 0 was empty paper with a small sticker)
+    tl.push(`tl.fromTo("#${id}", {scale:1.05}, {scale:1, duration:0.6, ease:"power2.out"}, ${start});`);
+  } else {
+    tl.push(`tl.fromTo("#${id}", {scale:0.7, opacity:0, rotation:-3}, {scale:1, opacity:1, rotation:0, duration:0.4, ease:"back.out(1.8)"}, ${start});`);
+    tl.push(`tl.fromTo("#${id} .draw", {strokeDasharray:1, strokeDashoffset:1}, {strokeDashoffset:0, duration:0.7, stagger:0.15, ease:"power2.out"}, ${r3(start + 0.15)});`);
+  }
   for (const m of sc.motion || []) tl.push(loopMotion(m, start, end));
   tl.push(`tl.to("#${id}", {scale:0.75, opacity:0, y:-40, duration:0.3, ease:"power2.in"}, ${r3(end - 0.3)});`);
   cue("whoosh", end - 0.34);
+}
+
+// ---------- hook headline: big words on top from frame 0 (the swipe is decided in the first second) ----------
+// script.json "hook": "A *hurricane* and a *typhoon* are the same storm!" (≤ ~45 characters reads best; *word* = orange);
+// left out, it is the hook line itself, with the card names in orange. "hook": false = no headline.
+// It shows from frame 0 to the end of the hook ("intro") lines — also the cover YouTube and TikTok pick — and the hook
+// words it already shows are not repeated as captions. Each orange word bumps when the voice says it.
+const hookLines = lines.filter((l) => l.pair === "intro");
+const hookSpan = hookLines.length ? hookLines : [lines[0]];
+const hookAuto = S.hook === undefined || S.hook === true;
+const hookSrc = S.hook === false ? null : hookAuto ? hookSpan.map((l) => l.text).join(" ") : String(S.hook);
+const HOOK = hookSrc ? { end: hookSpan[hookSpan.length - 1].end, auto: hookAuto } : null;
+if (HOOK) {
+  const names = new Set(Object.values(S.cards || {}).map((c) => norm(c.label)).filter(Boolean));
+  const ems = [];
+  const html = hookSrc.split(/\s+/).filter(Boolean).map((w) => {
+    const star = /^\*.*\*[^\w]*$/.test(w), bare = w.replace(/\*/g, "");
+    const hot = star || (hookAuto && names.has(norm(bare)));
+    if (!hot) return esc(bare);
+    const m = bare.match(/^(.*?)([^\w]*)$/), id = `hook-em-${ems.length}`;
+    ems.push({ id, word: m[1] });
+    return `<em id="${id}">${esc(m[1])}</em>${esc(m[2])}`;
+  }).join(" ");
+  const n = [...hookSrc.replace(/\*/g, "")].length;
+  // two lines across 940px: Fredoka Bold averages ≈ 0.6em a character (0.52 gave 3 lines that ran into the scene)
+  const px = Math.max(50, Math.min(96, Math.floor((940 * 2) / (n * 0.6))));
+  els.push(`<div id="hook-title" class="clip hook-title" style="font-size:${px}px" data-start="0" data-duration="${r3(HOOK.end)}" data-track-index="2"><span class="hook-txt">${html}</span></div>`);
+  tl.push(`tl.fromTo("#hook-title", {scale:1.04}, {scale:1, duration:0.5, ease:"power2.out"}, 0);`);
+  tl.push(`tl.to("#hook-title", {opacity:0, y:-30, duration:0.3, ease:"power2.in"}, ${r3(Math.max(0.4, HOOK.end - 0.3))});`);
+  const spoken = hookSpan.flatMap((l) => l.words);
+  ems.forEach((e) => {
+    const w = spoken.find((x) => norm(x.word) === norm(e.word));
+    if (w && w.start > 0.05) tl.push(`tl.fromTo("#${e.id}", {scale:1}, {scale:1.16, duration:0.14, yoyo:true, repeat:1, ease:"power2.out"}, ${r3(w.start)});`);
+  });
 }
 
 // focus / dim / ring per line
@@ -344,6 +393,7 @@ lines.forEach((l) => {
     cur.push(w);
     if (cur.length === 3 || /[,.?!;]$/.test(w.word) || i === l.words.length - 1) { chunks.push(cur); cur = []; }
   });
+  if (HOOK?.auto && hookSpan.includes(l)) return;   // the hook headline already shows these words, big
   chunks.forEach((c, k) => {
     const start = k === 0 ? l.start : r3(c[0].start - 0.04);
     const end = k < chunks.length - 1 ? r3(chunks[k + 1][0].start - 0.04) : l.end;
@@ -453,7 +503,6 @@ chips.forEach((c, k) => {
 
 // actions
 const wordTime = (l) => { const w = l.words.find((x) => x.word.toLowerCase().replace(/[^a-z]/g, "") === (l.actionWord || "").toLowerCase().replace(/[^a-z]/g, "")); return w ? w.start : l.start + 0.4; };
-const norm = (x) => (x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const timeOf = (l, word) => { const w = l.words.find((x) => norm(x.word) === norm(word)); if (!w) console.warn(`⚠ action word "${word}" not found in "${l.text}"`); return w ? w.start : l.start + 0.4; };
 lines.forEach((l) => {
   // generic, reusable actions: {type:"pop", el, word, sfx} shows a hidden (.later) element on a word;
@@ -466,7 +515,13 @@ lines.forEach((l) => {
       tl.push(`tl.fromTo("${a.el}", {scale:1}, {scale:1.12, duration:0.16, yoyo:true, repeat:1, ease:"power2.out"}, ${t});`);
       tl.push(`tl.fromTo("${a.el}", {backgroundColor:"rgba(255,216,77,0)"}, {backgroundColor:"rgba(255,216,77,0.85)", duration:0.16, yoyo:true, repeat:3, ease:"sine.inOut", immediateRender:false}, ${t});`);
     }
-    if (a.type === "pop") tl.push(`tl.fromTo("${a.el}", {opacity:0, scale:0.6, y:16}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
+    if (a.type === "pop" && /^#[\w-]+-f\d+$/.test(a.el) && popped.has(a.el)) {
+      // a card fact with its "?" teaser: the label stays exactly where it is and only the "?" turns into the answer
+      // (popping the whole row over the teaser showed the label twice and a "?" behind the answer for a few frames)
+      tl.push(`tl.set("${a.el}-ph", {opacity:0}, ${t});`);
+      tl.push(`tl.set("${a.el}", {opacity:1}, ${t});`);
+      tl.push(`tl.fromTo("${a.el} b", {opacity:0, scale:0.6, y:12, transformOrigin:"0% 60%"}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
+    } else if (a.type === "pop") tl.push(`tl.fromTo("${a.el}", {opacity:0, scale:0.6, y:16}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
     if (a.type === "swap") {
       tl.push(`tl.to("${a.from}", {opacity:0, y:-24, duration:0.2, ease:"power2.in"}, ${t});`);
       tl.push(`tl.fromTo("${a.to}", {opacity:0, y:24}, {opacity:1, y:0, duration:0.3, ease:"back.out(2)"}, ${r3(t + 0.15)});`);
@@ -539,11 +594,23 @@ if (BRAND?.handle) {
 // audio
 voiceClips.forEach((v, i) => audio.push(`<audio id="voice-${i + 1}" src="assets/voice/script.mp3" data-start="${v.at}" data-media-start="${v.media}" data-duration="${v.dur}" data-volume="1" data-fade-in="${i ? 0.02 : 0}" data-fade-out="0.03" data-track-index="10"></audio>`));
 // ---- sound mix: variants rotate per occurrence, optional quiet layers, tiny humanized timing/volume ----
+// Sound durations are kept between builds (one ffprobe per new or changed file, not per file per build): the app
+// rebuilds after every chat edit, and probing ~20 sounds each time was most of the build. Keyed by the real path +
+// size + modified time, so a replaced sound is probed again.
+const DUR_FILE = join(tmpdir(), "vfx-sfx-durations.json");
+let durDisk = {}; try { durDisk = JSON.parse(readFileSync(DUR_FILE, "utf8")); } catch { durDisk = {}; }
+let durDirty = false;
 const durCache = {};
 const durOf = (src) => {
-  if (durCache[src] != null) return durCache[src];
-  try { durCache[src] = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", join(HERE, src)], { encoding: "utf8" }).trim()) || 1.2; }
-  catch { console.warn(`⚠ missing sfx file ${src}`); durCache[src] = null; }
+  if (durCache[src] !== undefined) return durCache[src];
+  const abs = join(HERE, src);
+  let key = null;
+  try { const st = statSync(abs); key = `${abs}|${st.size}|${Math.round(st.mtimeMs)}`; } catch { /* missing: ffprobe reports it */ }
+  if (key && durDisk[key]) return (durCache[src] = durDisk[key]);
+  try {
+    durCache[src] = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", abs], { encoding: "utf8" }).trim()) || 1.2;
+    if (key) { durDisk[key] = durCache[src]; durDirty = true; }
+  } catch { console.warn(`⚠ missing sfx file ${src}`); durCache[src] = null; }
   return durCache[src];
 };
 const ctaL = lines.find((l) => l.cta);
@@ -760,12 +827,20 @@ const html = `<!doctype html>
       .intro-scene { position: absolute; left: 60px; top: 230px; width: 960px; height: 640px; border: 5px solid var(--ink); border-radius: 30px;
                      box-shadow: 10px 10px 0 var(--ink); overflow: hidden; background: #fff; transform-origin: 50% 60%; z-index: 2; }
       .intro-scene svg { display: block; width: 950px; height: 630px; overflow: hidden; }
+      .hook-title { position: absolute; left: 60px; top: 40px; width: 960px; height: 184px; display: flex; align-items: center; justify-content: center;
+                    text-align: center; text-wrap: balance; font-family: "Fredoka", sans-serif; font-weight: 700; line-height: 0.98; letter-spacing: -0.01em;
+                    color: var(--ink); z-index: 3; transform-origin: 50% 50%; }
+      .hook-txt { display: block; max-width: 960px; }   /* one block: the words wrap as text, not as flex items */
+      .hook-title em { font-style: normal; color: var(--hot); display: inline-block; transform-origin: 50% 70%; }
       .g-sub { font: 600 27px/1.2 "Fredoka", sans-serif; color: var(--mute); margin-top: 10px; text-align: center; padding: 0 16px; }
       .g-facts { padding: 6px 24px 18px; }
       .gcard.f3 .g-top.art { height: 260px; } .gcard.f3 .g-art svg { width: 365px; height: 226px; }
       .gcard.f3 .g-fact { padding: 7px 8px 6px; } .gcard.f3 .g-fact span { font-size: 24px; } .gcard.f3 .g-fact b { font-size: 42px; }
-      .g-fact { padding: 10px 8px 8px; border-bottom: 2px solid #f0f0f0; transform-origin: 50% 50%; border-radius: 10px; }
-      .g-fact:last-child { border-bottom: 0; }
+      .g-slot { display: grid; border-bottom: 2px solid #f0f0f0; }
+      .g-slot:last-child { border-bottom: 0; }
+      .g-slot > .g-fact { grid-area: 1 / 1; }
+      .g-fact { padding: 10px 8px 8px; transform-origin: 50% 50%; border-radius: 10px; }
+      .gcard .g-ph b { color: var(--hot); }   /* brand: "?" marks are orange */
       .g-fact span { display: block; font: 600 27px/1.15 "Fredoka", sans-serif; color: var(--mute); }
       .g-fact b { display: block; font: 700 54px/1.05 "Fredoka", sans-serif; color: var(--ink); white-space: nowrap; }
       .reaction { position: absolute; transform-origin: 50% 100%; z-index: 10; }
@@ -794,4 +869,5 @@ const html = `<!doctype html>
 </html>
 `;
 writeFileSync(join(HERE, "index.html"), html);
+if (durDirty) try { writeFileSync(DUR_FILE, JSON.stringify(durDisk)); } catch { /* cache only */ }
 console.log(`✓ index.html  ${total.toFixed(1)}s  bg: ${BG || "none"}  cta: ${CTA_TYPE || "none"} "${S.lines.find((l) => l.cta)?.text || ""}"  ${hasVoice ? "(synced to voice)" : "(ESTIMATED timing, no voice yet)"}  · ${lines.length} lines · ${sfxCues.length} sfx${OV.moved || OV.added ? `  · overrides: ${OV.moved} moved, ${OV.added} added` : ""}`);

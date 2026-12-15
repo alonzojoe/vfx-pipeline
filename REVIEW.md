@@ -19,6 +19,10 @@ Nothing gets published (or sent to Joe as "final") until this passes.
    and re-runs the review on the final.
 
 ## Graphics (look at every frame)
+- [ ] **Frame 0 carries the hook** (it is also the feed cover): the hook headline and scene are already on screen, not
+      empty paper. REPORT.md's "Hook on screen at frame 0" must be ✅ (≥ 8%). See `docs/hook-first-frame.md`.
+- [ ] A card fact that pops in later shows its label with an orange "?" until then, and on the word only the "?" turns
+      into the answer. The label never shows twice.
 - [ ] **No doubled pointers.** Exactly ONE arrow per pointing beat: the drawn orange arrow. Pointing stickers have
       their black doodle arrows removed (originals in `input/general/my different reactions/_originals-with-doodles/`),
       so never use those originals, and never add a second arrow, hand icon or doodle next to the drawn one.
@@ -84,6 +88,9 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 | Card title touching the card ("Salary": the y tail on the border) | Label row = font line-height, no gap | Label row 96px + 16px gap (`labelH: 112`) |
 | Eyes jump from the caption (top) down to the cards and Joe | Caption at y 200 | Caption in the middle, between the cards and Joe (y ≈908); cards from y 200 so titles stay out of the top app UI |
 | Doubled arrow (black ↗ + orange) | Sticker art had a doodle arrow | Doodles removed from pointing stickers; only the drawn arrow is allowed |
+| Frame 0 empty: paper, a small sticker, the handle (also the cover) | The hook scene and captions popped in from opacity 0 at 0.0 s | Scene drawn at frame 0 + big hook headline; review fails under 8% content (Dec 16) |
+| Cards 40% blank white until their facts popped | Unrevealed facts were invisible | Label + orange "?" teaser; only the "?" turns into the answer |
+| Fact label shown twice for a few frames as the answer popped | The whole row popped in over its "?" teaser | The label stays; only the value animates |
 | Orange border covering "Receipt" label | Focus ring around the card | Rings removed; the arrow alone points |
 | Voice stutter at 19–21s | Per-line voice clips padded ±0.1s replayed the next word | One continuous take; cut only at explicit pauses, in the silence midpoint |
 | Receipt washed out from frame 0 | GSAP `fromTo` flash rendered its from-state immediately | `immediateRender:false` on overlays |
