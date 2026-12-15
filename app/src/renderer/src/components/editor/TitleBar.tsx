@@ -110,7 +110,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
         className="flex h-8 items-center gap-2 rounded-lg border border-input bg-surface-2 px-2.5 text-sm hover:bg-surface-3"
       >
         <Folder className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="max-w-[220px] truncate">{project?.name ?? 'No reel'}</span>
+        <span data-reel-name className="max-w-[220px] truncate">{project?.name ?? 'No reel'}</span>
         {project?.draft && <span className="rounded-full bg-primary/15 px-2 text-[11px] font-semibold text-primary">NEW</span>}
         <ChevronDown className="h-3 w-3 text-muted-foreground" />
       </button>
@@ -247,7 +247,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
         <Download />
         {busy === 'render' ? 'Exporting…' : 'Export'}
       </Button>
-      <Button className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
+      <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
         <Plus />
         New reel
       </Button>
