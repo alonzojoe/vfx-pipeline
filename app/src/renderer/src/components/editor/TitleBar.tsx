@@ -3,7 +3,7 @@ import { ChevronDown, Folder, Plus, Trash2 } from 'lucide-react'
 import type { CleanupPlan, ProjectSummary, ReelDeletePlan } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { AppMenu } from './AppMenu'
+import { ThemeSwitch } from './ThemeSwitch'
 import { DeleteDialog } from './DeleteDialog'
 import { formatBytes } from '@/lib/bytes'
 
@@ -180,7 +180,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, 
 
 /**
  * The title bar (header B, docs/app-layout.md): app-wide things only — logo, the reel picker (with Clean up and
- * Delete reel), New reel and the ⋯ menu (theme). Everything about the open reel sits in the reel bar under it (ReelBar.tsx).
+ * Delete reel), the theme switch and New reel. Everything about the open reel sits in the reel bar under it (ReelBar.tsx).
  */
 export const TitleBar = memo(function TitleBar({ project, projects, busy, onProject, onReelDeleted, onCleanedUp, onRefresh, onNew }: Props): JSX.Element {
   return (
@@ -198,12 +198,13 @@ export const TitleBar = memo(function TitleBar({ project, projects, busy, onProj
 
       <div className="min-w-0 flex-1" />
 
-      <div className="flex shrink-0 items-center gap-2">
+      {/* Match macOS / Light / Dark stays one click away, right beside New reel (Joe's pick, Dec 16) */}
+      <div className="flex shrink-0 items-center gap-2.5">
+        <ThemeSwitch />
         <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
           <Plus />
           New reel
         </Button>
-        <AppMenu />
       </div>
     </header>
   )
