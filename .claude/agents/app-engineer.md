@@ -12,4 +12,9 @@ You work in `app/`. Read `app/README.md` and `.claude/rules/engineering.md` firs
 - Smallest complete change (use `/ponytail`); reproduce bugs first (`/diagnosing-bugs`); TDD for logic with real
   branches (`/tdd`) — e.g. timeline parsing, overrides.
 - Before every commit: `npm run typecheck && npm run build`. Commit each step (`feat: …`, `style: …`, `config: …` — see .claude/rules/git.md), no Claude attribution.
+- Title bar (or a control in it) changed → `npm run check:titlebar` must print "✓ all … layouts fit", and look at the
+  screenshots it saves in `app/out/check/` (narrowest 1100px and the long-name cases at least). It checks every width
+  from 1100px (the window's minWidth) with short, long and very long reel names: nothing cut off, overlapping or
+  spilling, "New reel" always whole. A new control in the bar → add it to a case in `src/renderer/src/check/TitleBarCheck.tsx`
+  and keep it passing (hide its label on narrow windows, never let it squeeze the others). Rules: `docs/app-layout.md`.
 - Packaging: `npm run dist:mac` (dmg for arm64 + x64, unsigned — first launch: right-click → Open).
