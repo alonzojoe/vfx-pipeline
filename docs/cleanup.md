@@ -1,6 +1,7 @@
 # Clean up and Delete reel — free disk space
 
-vfx Studio feature. Status: built (Clean up December 7, 2026; whole-folder Clean up and Delete reel December 8).
+vfx Studio feature. Status: built (Clean up December 7, 2026; whole-folder Clean up and Delete reel December 8; fresh reel list and
+parallel measuring December 15).
 
 ## Why
 
@@ -39,6 +40,18 @@ shows exactly what goes and how much storage it frees.
    `output/<topic>` real folders from the confirmed list, Delete reel only that reel's own folders (re-scanned). Links
    are unlinked, never followed.
 10. **Not while busy:** both are disabled while an export, review or other run is going.
+11. **The list tells the truth afterwards:** once a Clean up finishes, the reel list and the open reel are read
+    again — cleaned topics drop their green dot and "FINAL rendered" (they read "voice ready"), and the preview's
+    Rendered switch has no video left to play. The picker also re-reads every reel's state each time it opens, so
+    renders and clean-ups done outside the app (Terminal, the chat) show up too (~1 ms for 30 reels).
+12. **Fast:** folders are measured, and Clean up's folders deleted, in parallel. 30 topics with 300 review frames each
+    (9,000 files): measuring 316 → 98 ms, deleting 254 → 162 ms. Real topics (a video + 3 review files) take ~15 ms.
+
+## Bugs fixed
+
+| When | Bug | Fix |
+|---|---|---|
+| Dec 15 | After Clean up the reel list still showed every cleaned topic as **FINAL rendered** (green dot): only Delete reel reloaded the list. | `onCleanedUp` reloads the list and the open reel; the picker also reloads on every open. Reproduced and checked by driving the real app (old code: still FINAL; new: voice ready). |
 
 ## Plan
 
@@ -53,6 +66,8 @@ shows exactly what goes and how much storage it frees.
 | 7 | `app/src/renderer/src/components/editor/DeleteDialog.tsx` | The validation dialog both use |
 | 8 | `TitleBar.tsx` + `App.tsx` | Clean up row in the reel list; trash button beside the reel name; reload + open the next reel after a delete |
 | 9 | READMEs, CLAUDE.md | Document it |
+| 10 | `TitleBar.tsx` + `App.tsx` | Reload the list and the open reel after a Clean up; reload the list when the picker opens |
+| 11 | `cleanup.ts` | Measure and delete in parallel (+ a deep-folder test) |
 
 ## Out of scope (for now)
 

@@ -118,6 +118,8 @@ export default function App(): JSX.Element {
   // the chat box's "Change voice" opens the title-bar voice popover
   const [voiceOpen, setVoiceOpen] = useState(0)
   const onChangeVoice = useStable(() => setVoiceOpen((n) => n + 1))
+  // the reel picker re-reads every reel's state when it opens (renders / clean-ups done outside the app)
+  const refreshReels = useStable(() => void vfx.loadProjects().catch(() => {}))
   const newReel = useStable(async (): Promise<void> => {
     setNewVoice({ engine: 'elevenlabs', freeVoice: DEFAULT_FREE_VOICE })
     const name = await window.api.createProject()
@@ -269,6 +271,8 @@ export default function App(): JSX.Element {
           busy={runs.active?.kind ?? null}
           onProject={vfx.setCurrent}
           onReelDeleted={() => void vfx.loadProjects()}
+          onCleanedUp={() => void Promise.all([vfx.loadProjects(), vfx.reload()])}
+          onRefresh={refreshReels}
           onNew={newReel}
           onReview={onReview}
           onExport={onExport}

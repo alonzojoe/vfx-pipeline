@@ -14,27 +14,26 @@ import type { CleanupPlan, CleanupResult, ReelDeletePlan } from '../../shared/ty
 const RESERVED = new Set(['general', 'vendor', 'node_modules', 'public'])
 export const reelName = (n: string): boolean => /^[a-z0-9][\w-]{0,79}$/i.test(n) && !RESERVED.has(n)
 
-/** Bytes on disk of a folder: every file inside, links counted as links (never followed). */
+/** Bytes on disk of a folder: every file inside, links counted as links (never followed). Files and subfolders are
+ * measured in parallel — one after another took ~0.3 s for 30 topics with 300 review frames each. */
 export async function folderBytes(dir: string): Promise<number> {
-  let total = 0
   let entries: import('node:fs').Dirent[]
   try {
     entries = await readdir(dir, { withFileTypes: true })
   } catch {
     return 0
   }
-  for (const e of entries) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) total += await folderBytes(p)
-    else {
-      try {
-        total += (await lstat(p)).size
-      } catch {
-        // gone meanwhile
-      }
-    }
-  }
-  return total
+  const sizes = await Promise.all(
+    entries.map((e) => {
+      const p = join(dir, e.name)
+      if (e.isDirectory()) return folderBytes(p)
+      return lstat(p).then(
+        (st) => st.size,
+        () => 0 // gone meanwhile
+      )
+    })
+  )
+  return sizes.reduce((a, b) => a + b, 0)
 }
 
 const kind = async (abs: string): Promise<'dir' | 'link' | null> => {
@@ -55,12 +54,14 @@ export async function scanCleanup(root: string): Promise<CleanupPlan> {
   } catch {
     return { reels: [], bytes: 0, folders: 0 }
   }
-  const reels: CleanupPlan['reels'] = []
-  for (const d of dirs) {
-    if (!d.isDirectory() || !reelName(d.name)) continue // links, files (.DS_Store) and odd names stay
-    const bytes = await folderBytes(join(out, d.name))
-    reels.push({ name: d.name, folders: [{ path: `output/${d.name}`, bytes }], bytes })
-  }
+  const reels: CleanupPlan['reels'] = await Promise.all(
+    dirs
+      .filter((d) => d.isDirectory() && reelName(d.name)) // links, files (.DS_Store) and odd names stay
+      .map(async (d) => {
+        const bytes = await folderBytes(join(out, d.name))
+        return { name: d.name, folders: [{ path: `output/${d.name}`, bytes }], bytes }
+      })
+  )
   reels.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name))
   return { reels, bytes: reels.reduce((s, r) => s + r.bytes, 0), folders: reels.length }
 }
@@ -72,27 +73,25 @@ export async function cleanable(root: string, rel: string): Promise<boolean> {
   return (await kind(join(root, 'output', parts[1]))) === 'dir'
 }
 
-/** Delete the output folders Joe confirmed — each re-checked first; anything that no longer qualifies is skipped. */
+/** Delete the output folders Joe confirmed — each re-checked first; anything that no longer qualifies is skipped.
+ * The folders are measured and deleted in parallel (each one is its own topic, nothing is shared). */
 export async function runCleanup(root: string, confirmed: string[]): Promise<CleanupResult> {
-  let freed = 0
-  let removed = 0
-  const skipped: string[] = []
-  for (const rel of [...new Set(confirmed)]) {
-    if (!(await cleanable(root, rel))) {
-      skipped.push(rel)
-      continue
-    }
-    const abs = join(root, ...rel.split('/'))
-    const bytes = await folderBytes(abs)
-    try {
-      await rm(abs, { recursive: true })
-      freed += bytes
-      removed += 1
-    } catch {
-      skipped.push(rel)
-    }
-  }
-  return { freed, removed, reels: removed, skipped }
+  const done = await Promise.all(
+    [...new Set(confirmed)].map(async (rel) => {
+      if (!(await cleanable(root, rel))) return { rel, bytes: -1 }
+      const abs = join(root, ...rel.split('/'))
+      const bytes = await folderBytes(abs)
+      try {
+        await rm(abs, { recursive: true })
+        return { rel, bytes }
+      } catch {
+        return { rel, bytes: -1 }
+      }
+    })
+  )
+  const ok = done.filter((d) => d.bytes >= 0)
+  const skipped = done.filter((d) => d.bytes < 0).map((d) => d.rel)
+  return { freed: ok.reduce((s, d) => s + d.bytes, 0), removed: ok.length, reels: ok.length, skipped }
 }
 
 /** Where one reel lives. A link there (e.g. remotion/public/<reel> → input/<reel>) is removed as a link only. */
@@ -101,13 +100,15 @@ const REEL_PLACES = ['hyperframes', 'input', 'output', 'remotion/src/projects', 
 /** Everything Delete reel would remove for `name`, with sizes. Null when it isn't a reel (no hyperframes/<name>). */
 export async function scanReel(root: string, name: string): Promise<ReelDeletePlan | null> {
   if (!reelName(name) || (await kind(join(root, 'hyperframes', name))) !== 'dir') return null
-  const parts = []
-  for (const place of REEL_PLACES) {
-    const abs = join(root, ...place.split('/'), name)
-    const k = await kind(abs)
-    if (!k) continue
-    parts.push({ path: `${place}/${name}`, bytes: k === 'dir' ? await folderBytes(abs) : 0 })
-  }
+  // all five places measured at once (input/<reel> with its voice takes is usually the big one)
+  const found = await Promise.all(
+    REEL_PLACES.map(async (place) => {
+      const abs = join(root, ...place.split('/'), name)
+      const k = await kind(abs)
+      return k ? { path: `${place}/${name}`, bytes: k === 'dir' ? await folderBytes(abs) : 0 } : null
+    })
+  )
+  const parts = found.filter((p): p is { path: string; bytes: number } => !!p)
   return { name, parts, bytes: parts.reduce((s, p) => s + p.bytes, 0) }
 }
 
