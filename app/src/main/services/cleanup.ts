@@ -73,27 +73,25 @@ export async function cleanable(root: string, rel: string): Promise<boolean> {
   return (await kind(join(root, 'output', parts[1]))) === 'dir'
 }
 
-/** Delete the output folders Joe confirmed — each re-checked first; anything that no longer qualifies is skipped. */
+/** Delete the output folders Joe confirmed — each re-checked first; anything that no longer qualifies is skipped.
+ * The folders are measured and deleted in parallel (each one is its own topic, nothing is shared). */
 export async function runCleanup(root: string, confirmed: string[]): Promise<CleanupResult> {
-  let freed = 0
-  let removed = 0
-  const skipped: string[] = []
-  for (const rel of [...new Set(confirmed)]) {
-    if (!(await cleanable(root, rel))) {
-      skipped.push(rel)
-      continue
-    }
-    const abs = join(root, ...rel.split('/'))
-    const bytes = await folderBytes(abs)
-    try {
-      await rm(abs, { recursive: true })
-      freed += bytes
-      removed += 1
-    } catch {
-      skipped.push(rel)
-    }
-  }
-  return { freed, removed, reels: removed, skipped }
+  const done = await Promise.all(
+    [...new Set(confirmed)].map(async (rel) => {
+      if (!(await cleanable(root, rel))) return { rel, bytes: -1 }
+      const abs = join(root, ...rel.split('/'))
+      const bytes = await folderBytes(abs)
+      try {
+        await rm(abs, { recursive: true })
+        return { rel, bytes }
+      } catch {
+        return { rel, bytes: -1 }
+      }
+    })
+  )
+  const ok = done.filter((d) => d.bytes >= 0)
+  const skipped = done.filter((d) => d.bytes < 0).map((d) => d.rel)
+  return { freed: ok.reduce((s, d) => s + d.bytes, 0), removed: ok.length, reels: ok.length, skipped }
 }
 
 /** Where one reel lives. A link there (e.g. remotion/public/<reel> → input/<reel>) is removed as a link only. */
