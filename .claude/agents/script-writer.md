@@ -48,6 +48,8 @@ Rules:
   facts, ids `#<key>-f1…`; reveal them with `pop` on the spoken word (unrevealed facts pop on the focus line).
   Cards carry no names. Only when the topic is about something personal (a bank card, account, invoice, receipt,
   pay stub) a hand-made mock UI `{label, html}` with Joe's name in it fits (BRAND.md §7) — otherwise skip it.
+- Frame 0 is the feed cover: the hook line becomes a big headline there. Keep it ≤ ~45 characters, or add a short
+  `"hook"` (one `*word*` in orange) when the spoken hook is longer (`docs/hook-first-frame.md`).
 - Give the hook and cards motion: card `art` (SVG + `.draw` sketch-in paths) with `motion` loops, an `"intro"` scene
   behind a hook line, and `art` on the Joe's tip tile — vary the drawings per reel (see CLAUDE.md building blocks).
 - Write for the ear, with feeling: contractions ("it's", "that's"), a "!" on the surprising example, "…" for a
