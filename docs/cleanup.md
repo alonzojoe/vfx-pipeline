@@ -19,9 +19,10 @@ shows exactly what goes and how much storage it frees.
 3. It never touches `hyperframes/`, `input/` (scripts, cards, voices, media), shared folders, links, or loose files in
    `output/` (`.DS_Store`). Every reel can be exported again afterwards.
 
-### Delete reel — the open reel (trash button beside its name, top left)
+### Delete reel — the open reel ("Delete <reel>…" in the reel picker menu)
 
-4. A trash button sits right next to the reel name in the title bar. It deletes **the open reel completely**:
+4. "Delete <reel>…" sits at the bottom of the reel picker menu, under Clean up (until Dec 16 it was a trash button
+   beside the reel name). It deletes **the open reel completely**:
    `hyperframes/<reel>/` (script, cards, build), `input/<reel>/` (voice, media), `output/<reel>/` (video, review), and
    its Remotion edit (`remotion/src/projects/<reel>/`, `remotion/public/<reel>` link) when it has one.
 5. Afterwards the reel is gone from the list and the app opens the next reel. `TOPICS.md` keeps its row (topic history
@@ -71,5 +72,5 @@ shows exactly what goes and how much storage it frees.
 
 ## Out of scope (for now)
 
-- Deleting several reels at once (one at a time from the title bar for now).
+- Deleting several reels at once (one at a time from the reel picker for now).
 - Removing the reel's `TOPICS.md` row (kept on purpose: the originality check needs the history).

@@ -30,7 +30,7 @@ Reels are 1080x1920 (9:16) by default.
   credits. Install once: `./scripts/setup-free-voice.sh` (Python 3.10–3.13, ~700 MB → `tools/free-voice/`, ignored).
   `node scripts/voice-take.mjs <p> [--force]` makes the take for the chosen engine (make.sh and the app's voice run
   use it); every take is kept in `input/<p>/voice/takes/<key>/`, so switching engine/voice back is free. vfx Studio:
-  voice picker under the chat box (new reel) and the title-bar voice button (open reel: switch, or **Regenerate voice**
+  voice picker under the chat box (new reel) and the reel bar's voice button (open reel: switch, or **Regenerate voice**
   = `revoice` run, `voice-take.mjs --force`; orange dot + **Make voice** when a reel has none); ▶ on each voice plays its
   sample (`input/general/voice/free-samples/<id>.mp3`, remade by `./scripts/free-voice-samples.sh`). See `docs/free-voice.md`.
   It speaks in beats, keeps even pauses at `,` `…` `?` (fades, never chops; too-long ones trimmed), trims Kokoro's
@@ -39,7 +39,7 @@ Reels are 1080x1920 (9:16) by default.
   `voiceFx` or script.json `voice.fx` (`clear | warm | off`, `--list`; natural EQ + light compression, no pitch/echo). Raw take kept as `script.raw.mp3`,
   `script.fx.json` = preset applied; same length + level as the raw take. `--samples` → every preset in
   `input/<p>/voice/samples/` to compare. Older reels (own make.sh): run it by hand, then `node hyperframes/<p>/build.mjs`.
-  vfx Studio's title-bar **Voice** picker (Warm · Clear · Raw) writes the same brand.json key and re-applies it to the
+  vfx Studio's reel-bar **Voice** picker (Warm · Clear · Raw) writes the same brand.json key and re-applies it to the
   open reel (`enhance` run).
 - New voice only when the words change: `node scripts/voice-needed.mjs <p>` (exit 0 = re-voice) compares the text
   build.mjs voices ("auto" CTA resolved) and the engine/voice/model with the last take's `script.words.json`. vfx Studio and
@@ -190,14 +190,15 @@ YouTube pays for original, authored content and refuses "content that looks like
 ## vfx Studio app (`app/`)
 - Mac editor for this pipeline (Electron + React + TS + Tailwind + shadcn/ui): media bin, frame-accurate preview,
   timeline, inspector, Claude Code chat, Make reel / Review buttons. See `app/README.md`.
-- **Title bar fits every width** from 1100px (window minWidth): a long reel name ends in "…", labels hide on narrow
-  windows, "New reel" always whole. `cd app && npm run check:titlebar` checks 28 layouts (4 cases × 7 widths) and saves
-  screenshots to `app/out/check/` — run it after any title bar change (`ship.sh` does). Rules: `docs/app-layout.md`.
+- **Header = title bar + reel bar** (docs/app-layout.md): title bar = logo, reel picker (Clean up + Delete reel in its
+  menu), New reel, ⋯ menu (theme); reel bar = steps, voice, Warm/Clear/Raw, 30/60, Review, Export. Both fit every width
+  from 1100px (window minWidth); a long reel name ends in "…". `cd app && npm run check:titlebar` checks 28 layouts (4 cases × 7 widths) and saves
+  screenshots to `app/out/check/` — run it after any header change (`ship.sh` does). Rules: `docs/app-layout.md`.
 - **Usage bars** (timeline toolbar, beside Zoom): ElevenLabs credits left (`GET /v1/user/subscription`, key read from `.env` in the main
   process only — never sent to the window or logged) and Claude plan limits left (Claude Code's `rate_limit_event`
   stream-json lines from every chat, or a tiny Haiku ping when stale). Last readings in userData `usage.json`.
 - **Clean up** (reel picker): deletes every topic's whole `output/<topic>/` folder (video + review), never
-  `hyperframes/` or `input/`. **Delete reel** (trash beside the reel name): the open reel's `hyperframes/`, `input/`,
+  `hyperframes/` or `input/`. **Delete reel** (reel picker menu): the open reel's `hyperframes/`, `input/`,
   `output/` and Remotion folders. Both validate first with sizes; paths re-checked in main (`services/cleanup.ts`,
   `docs/cleanup.md`). Both measure (and Clean up deletes) in parallel; the reel list and open reel reload after each,
   and the picker re-reads reel states on every open.
