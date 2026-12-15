@@ -52,20 +52,27 @@ export function measure(): string[] {
     if (c.r.left < 80) bad.push(`"${c.name}" sits under the window buttons (x=${Math.round(c.r.left)})`)
   }
 
-  // the bar's own pieces never overlap
-  const parts = [...header.children].filter(visible).map((el) => ({ el, name: nameOf(el), r: el.getBoundingClientRect() }))
-  for (let i = 1; i < parts.length; i++) {
-    const a = parts[i - 1]
-    const b = parts[i]
-    if (a.r.right > b.r.left + 0.5) bad.push(`"${a.name}" overlaps "${b.name}" by ${Math.ceil(a.r.right - b.r.left)}px`)
+  // no two controls overlap (a control inside another, like a radio in its group, is fine)
+  for (let i = 0; i < controls.length; i++) {
+    for (let j = i + 1; j < controls.length; j++) {
+      const [a, b] = [controls[i], controls[j]]
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue
+      const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left)
+      const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
+      if (x > 0.5 && y > 0.5) bad.push(`"${a.name}" overlaps "${b.name}" by ${Math.ceil(x)}px`)
+    }
   }
 
-  // button labels are never clipped (they hide on narrow windows instead); badges (position: absolute) may stick out
+  // nothing spills out of its control and no label is clipped (labels hide on narrow windows instead);
+  // badges (position: absolute) may stick out
   for (const c of controls) {
-    if (c.el.querySelector('[data-reel-name]')) continue
-    const inner = c.r.right - parseFloat(getComputedStyle(c.el).borderRightWidth)
-    const spill = [...c.el.children].filter((k) => getComputedStyle(k).position !== 'absolute' && visible(k)).some((k) => k.getBoundingClientRect().right > inner + 0.5)
-    if (spill) bad.push(`"${c.name}" label is clipped`)
+    const st = getComputedStyle(c.el)
+    const left = c.r.left + parseFloat(st.borderLeftWidth)
+    const right = c.r.right - parseFloat(st.borderRightWidth)
+    const spill = [...c.el.children]
+      .filter((k) => getComputedStyle(k).position !== 'absolute' && visible(k))
+      .some((k) => k.getBoundingClientRect().right > right + 0.5 || k.getBoundingClientRect().left < left - 0.5)
+    if (spill) bad.push(`"${c.name}" is too narrow for what's inside it`)
   }
   const newReel = header.querySelector('[data-new-reel]')
   if (!newReel || !visible(newReel)) bad.push('"New reel" is missing')
