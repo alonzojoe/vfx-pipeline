@@ -191,7 +191,7 @@ YouTube pays for original, authored content and refuses "content that looks like
 - Mac editor for this pipeline (Electron + React + TS + Tailwind + shadcn/ui): media bin, frame-accurate preview,
   timeline, inspector, Claude Code chat, Make reel / Review buttons. See `app/README.md`.
 - **Header = title bar + reel bar** (docs/app-layout.md): title bar = logo, reel picker (Clean up + Delete reel in its
-  menu), New reel, ⋯ menu (theme); reel bar = steps, voice, Warm/Clear/Raw, 30/60, Review, Export. Both fit every width
+  menu), Match macOS / Light / Dark switch, New reel; reel bar = steps, voice, Warm/Clear/Raw, 30/60, Review, Export. Both fit every width
   from 1100px (window minWidth); a long reel name ends in "…". `cd app && npm run check:titlebar` checks 28 layouts (4 cases × 7 widths) and saves
   screenshots to `app/out/check/` — run it after any header change (`ship.sh` does). Rules: `docs/app-layout.md`.
 - **Usage bars** (timeline toolbar, beside Zoom): ElevenLabs credits left (`GET /v1/user/subscription`, key read from `.env` in the main
