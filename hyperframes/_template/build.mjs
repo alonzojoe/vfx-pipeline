@@ -515,10 +515,13 @@ lines.forEach((l) => {
       tl.push(`tl.fromTo("${a.el}", {scale:1}, {scale:1.12, duration:0.16, yoyo:true, repeat:1, ease:"power2.out"}, ${t});`);
       tl.push(`tl.fromTo("${a.el}", {backgroundColor:"rgba(255,216,77,0)"}, {backgroundColor:"rgba(255,216,77,0.85)", duration:0.16, yoyo:true, repeat:3, ease:"sine.inOut", immediateRender:false}, ${t});`);
     }
-    if (a.type === "pop") {
-      tl.push(`tl.fromTo("${a.el}", {opacity:0, scale:0.6, y:16}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
-      if (/^#[\w-]+-f\d+$/.test(a.el)) tl.push(`tl.to("${a.el}-ph", {opacity:0, scale:0.85, duration:0.15, ease:"power2.in"}, ${t});`);   // its "?" teaser
-    }
+    if (a.type === "pop" && /^#[\w-]+-f\d+$/.test(a.el) && popped.has(a.el)) {
+      // a card fact with its "?" teaser: the label stays exactly where it is and only the "?" turns into the answer
+      // (popping the whole row over the teaser showed the label twice and a "?" behind the answer for a few frames)
+      tl.push(`tl.set("${a.el}-ph", {opacity:0}, ${t});`);
+      tl.push(`tl.set("${a.el}", {opacity:1}, ${t});`);
+      tl.push(`tl.fromTo("${a.el} b", {opacity:0, scale:0.6, y:12, transformOrigin:"0% 60%"}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
+    } else if (a.type === "pop") tl.push(`tl.fromTo("${a.el}", {opacity:0, scale:0.6, y:16}, {opacity:1, scale:1, y:0, duration:0.35, ease:"back.out(2.4)"}, ${t});`);
     if (a.type === "swap") {
       tl.push(`tl.to("${a.from}", {opacity:0, y:-24, duration:0.2, ease:"power2.in"}, ${t});`);
       tl.push(`tl.fromTo("${a.to}", {opacity:0, y:24}, {opacity:1, y:0, duration:0.3, ease:"back.out(2)"}, ${r3(t + 0.15)});`);
@@ -837,7 +840,7 @@ const html = `<!doctype html>
       .g-slot:last-child { border-bottom: 0; }
       .g-slot > .g-fact { grid-area: 1 / 1; }
       .g-fact { padding: 10px 8px 8px; transform-origin: 50% 50%; border-radius: 10px; }
-      .g-ph b { color: #c4c4cc; }
+      .gcard .g-ph b { color: var(--hot); }   /* brand: "?" marks are orange */
       .g-fact span { display: block; font: 600 27px/1.15 "Fredoka", sans-serif; color: var(--mute); }
       .g-fact b { display: block; font: 700 54px/1.05 "Fredoka", sans-serif; color: var(--ink); white-space: nowrap; }
       .reaction { position: absolute; transform-origin: 50% 100%; z-index: 10; }
