@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Fps, ProjectSummary, VoiceInfo } from '../../../shared/types'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { TitleBar, type Stages } from '@/components/editor/TitleBar'
+import { TitleBar } from '@/components/editor/TitleBar'
+import { ReelBar, type Stages } from '@/components/editor/ReelBar'
 
 // Title bar layout checker (docs/app-layout.md). `npm run check:titlebar` opens this page in a hidden window
 // (src/main/check.ts), shows each case at each window width and asks measure() what's wrong.
@@ -113,13 +114,17 @@ export function TitleBarCheck(): JSX.Element {
       <TitleBar
         project={c.project}
         projects={c.project ? [c.project] : []}
-        stages={STAGES}
         busy={c.busy}
         onProject={() => {}}
         onReelDeleted={() => {}}
         onCleanedUp={() => {}}
         onRefresh={() => {}}
         onNew={() => {}}
+      />
+      <ReelBar
+        project={c.project}
+        stages={STAGES}
+        busy={c.busy}
         onReview={() => {}}
         onExport={() => {}}
         fps={fps}

@@ -1,22 +1,15 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ChevronDown, ClipboardCheck, Download, Folder, Plus, Trash2 } from 'lucide-react'
-import type { CleanupPlan, Fps, ProjectSummary, ReelDeletePlan, VoiceChoice, VoiceFx, VoiceInfo } from '../../../../shared/types'
+import { ChevronDown, Folder, Plus, Trash2 } from 'lucide-react'
+import type { CleanupPlan, ProjectSummary, ReelDeletePlan } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ThemeSwitch } from './ThemeSwitch'
-import { FpsSwitch } from './FpsSwitch'
-import { VoiceFxSwitch } from './VoiceFxSwitch'
-import { VoiceEngineSwitch } from './VoiceEngine'
 import { DeleteDialog } from './DeleteDialog'
 import { formatBytes } from '@/lib/bytes'
-
-export type StageState = 'done' | 'doing' | 'todo'
-export type Stages = { script: StageState; voice: StageState; build: StageState; render: StageState }
 
 type Props = {
   project: ProjectSummary | null
   projects: ProjectSummary[]
-  stages: Stages
   busy?: string | null
   onProject: (name: string) => void
   /** a reel was deleted: reload the list (the app opens another reel) */
@@ -26,43 +19,6 @@ type Props = {
   /** the reel picker opened: re-read every reel's state (renders and clean-ups done outside the app show up) */
   onRefresh: () => void
   onNew: () => void
-  onReview: () => void
-  onExport: () => void
-  fps: Fps
-  onFps: (f: Fps) => void
-  /** voice enhancer preset (Warm by default) */
-  voiceFx: VoiceFx
-  onVoiceFx: (fx: VoiceFx) => void
-  /** who speaks the open reel: ElevenLabs (default) or the free voice */
-  voice: VoiceInfo | null
-  onVoiceEngine: (c: VoiceChoice) => void
-  /** bumped by the chat box's "Change voice" to open the voice popover */
-  voiceOpen: number
-  /** Regenerate voice (or Make voice when the reel has none) */
-  onRegenerateVoice: () => void
-  /** the open reel has a script to voice (not a draft) */
-  canVoice: boolean
-}
-
-function Stage({ label, state }: { label: string; state: StageState }): JSX.Element {
-  return (
-    <span
-      className={cn(
-        'flex items-center gap-1.5 rounded-full px-1.5 py-0.5 min-[1600px]:px-2',
-        state === 'done' && 'bg-emerald-500/15 text-foreground',
-        state === 'doing' && 'bg-primary/15 text-foreground',
-        state === 'todo' && 'text-muted-foreground'
-      )}
-    >
-      <span
-        className={cn(
-          'h-1.5 w-1.5 rounded-full',
-          state === 'done' ? 'bg-emerald-400' : state === 'doing' ? 'animate-pulse bg-primary' : 'bg-zinc-600'
-        )}
-      />
-      {label}
-    </span>
-  )
 }
 
 /** what each of a reel's folders holds, for the delete confirmation */
@@ -217,51 +173,28 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, 
   )
 }
 
-export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onCleanedUp, onRefresh, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen, onRegenerateVoice, canVoice }: Props): JSX.Element {
-  const ready = !!project && !project.draft
-  const exportLabel = busy === 'render' ? 'Exporting…' : 'Export'
-  // Responsive (docs/app-layout.md, checked by `npm run check:titlebar` from 1100px — the window's minWidth — up):
-  // < 1280px: logo without "vfx Studio", Review and Export as icon buttons; < 1600px: tighter gaps and stage pills;
-  // ≥ 1400px: the Script · Voice · Build · Render stages. A long reel name ends in "…" before anything else moves.
+/**
+ * The title bar (header B, docs/app-layout.md): app-wide things only — logo, the reel picker (with Clean up and
+ * Delete reel), New reel and the theme. Everything about the open reel sits in the reel bar under it (ReelBar.tsx).
+ */
+export const TitleBar = memo(function TitleBar({ project, projects, busy, onProject, onReelDeleted, onCleanedUp, onRefresh, onNew }: Props): JSX.Element {
   return (
-    <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-2 border-b bg-titlebar pl-[84px] pr-3 min-[1600px]:gap-3">
+    <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
       <div className="flex shrink-0 items-center gap-2" title="vfx Studio">
         <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-primary">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
             <polygon points="7 4 20 12 7 20" />
           </svg>
         </span>
-        <span className="hidden whitespace-nowrap font-semibold tracking-tight min-[1280px]:inline">vfx Studio</span>
+        <span className="whitespace-nowrap font-semibold tracking-tight">vfx Studio</span>
       </div>
 
       <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} onCleanedUp={onCleanedUp} onRefresh={onRefresh} />
 
       <div className="min-w-0 flex-1" />
 
-      <div className="hidden shrink-0 items-center gap-1 text-xs min-[1400px]:flex min-[1600px]:gap-1.5" aria-label="Pipeline">
-        <Stage label="Script" state={stages.script} />
-        <Stage label="Voice" state={stages.voice} />
-        <Stage label="Build" state={stages.build} />
-        <Stage label="Render" state={stages.render} />
-      </div>
-
-      {/* the controls never shrink: when space runs out, the reel name gives way (and labels hide, below) */}
-      <div className="flex shrink-0 items-center gap-2 min-[1600px]:gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         <ThemeSwitch />
-        <div className="flex items-center gap-1.5" aria-label="Voice">
-          <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
-          <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
-        </div>
-
-        <Button variant="outline" className="no-drag px-2.5 min-[1280px]:px-3" aria-label="Review" title="Review the reel" onClick={onReview} disabled={!ready || !!busy}>
-          <ClipboardCheck />
-          <span className="hidden min-[1280px]:inline">Review</span>
-        </Button>
-        <FpsSwitch fps={fps} onFps={onFps} disabled={busy === 'render' || busy === 'make'} />
-        <Button variant="outline" className="no-drag px-2.5 min-[1280px]:px-3" aria-label={exportLabel} title={exportLabel} onClick={onExport} disabled={!ready || !!busy}>
-          <Download />
-          <span className="hidden min-[1280px]:inline">{exportLabel}</span>
-        </Button>
         <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
           <Plus />
           New reel
