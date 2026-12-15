@@ -100,13 +100,15 @@ const REEL_PLACES = ['hyperframes', 'input', 'output', 'remotion/src/projects', 
 /** Everything Delete reel would remove for `name`, with sizes. Null when it isn't a reel (no hyperframes/<name>). */
 export async function scanReel(root: string, name: string): Promise<ReelDeletePlan | null> {
   if (!reelName(name) || (await kind(join(root, 'hyperframes', name))) !== 'dir') return null
-  const parts = []
-  for (const place of REEL_PLACES) {
-    const abs = join(root, ...place.split('/'), name)
-    const k = await kind(abs)
-    if (!k) continue
-    parts.push({ path: `${place}/${name}`, bytes: k === 'dir' ? await folderBytes(abs) : 0 })
-  }
+  // all five places measured at once (input/<reel> with its voice takes is usually the big one)
+  const found = await Promise.all(
+    REEL_PLACES.map(async (place) => {
+      const abs = join(root, ...place.split('/'), name)
+      const k = await kind(abs)
+      return k ? { path: `${place}/${name}`, bytes: k === 'dir' ? await folderBytes(abs) : 0 } : null
+    })
+  )
+  const parts = found.filter((p): p is { path: string; bytes: number } => !!p)
   return { name, parts, bytes: parts.reduce((s, p) => s + p.bytes, 0) }
 }
 
