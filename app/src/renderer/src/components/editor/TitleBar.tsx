@@ -26,13 +26,14 @@ const WHAT: Record<string, string> = { hyperframes: 'script, cards, build', inpu
 
 const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
 
-/** Reel picker: every reel in hyperframes/, with "+ New reel" on top and Clean up (docs/cleanup.md) under the list. */
+/** Reel picker: every reel in hyperframes/, with "+ New reel" on top, and Clean up and Delete reel (docs/cleanup.md)
+ * under the list. */
 function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, onCleanedUp, onRefresh }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew' | 'onReelDeleted' | 'onCleanedUp' | 'onRefresh'>): JSX.Element {
   const [open, setOpen] = useState(false)
   // what Clean up would free right now: measured each time the picker opens
   const [cleanup, setCleanup] = useState<CleanupPlan | null>(null)
   const [confirm, setConfirm] = useState<CleanupPlan | null>(null)
-  // Delete reel: the open reel's folders, measured when its trash button is pressed
+  // Delete reel: the open reel's folders, measured when "Delete <reel>…" is pressed in the menu
   const [doomed, setDoomed] = useState<ReelDeletePlan | null>(null)
   const askDelete = (): void => {
     if (!project) return
@@ -77,15 +78,6 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, 
         <span data-reel-name className="max-w-[220px] truncate">{project?.name ?? 'No reel'}</span>
         {project?.draft && <span className="shrink-0 rounded-full bg-primary/15 px-2 text-[11px] font-semibold text-primary">NEW</span>}
         <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-      </button>
-      <button
-        aria-label={project ? `Delete the reel ${project.name}` : 'Delete this reel'}
-        title={busy ? 'Wait for the current run to finish' : 'Delete this reel (script, voice, video)'}
-        disabled={!project || !!busy}
-        onClick={askDelete}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-input bg-surface-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       {open && (
         <div role="listbox" aria-label="Reels" className="absolute left-0 top-10 z-50 w-[320px] rounded-xl border border-input bg-popover p-1.5 shadow-2xl">
@@ -136,6 +128,19 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, 
               <Trash2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="flex-1">Clean up</span>
               <span className="text-xs tabular-nums text-muted-foreground">{cleanup ? (cleanup.bytes ? formatBytes(cleanup.bytes) : 'nothing to free') : 'measuring…'}</span>
+            </button>
+            <button
+              data-delete-reel
+              disabled={!project || !!busy}
+              title={busy ? 'Wait for the current run to finish' : 'Delete this reel (script, voice, video)'}
+              onClick={() => {
+                setOpen(false)
+                askDelete()
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{project ? `Delete ${project.name}…` : 'Delete this reel…'}</span>
             </button>
           </div>
         </div>
