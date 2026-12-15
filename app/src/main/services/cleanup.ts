@@ -14,27 +14,26 @@ import type { CleanupPlan, CleanupResult, ReelDeletePlan } from '../../shared/ty
 const RESERVED = new Set(['general', 'vendor', 'node_modules', 'public'])
 export const reelName = (n: string): boolean => /^[a-z0-9][\w-]{0,79}$/i.test(n) && !RESERVED.has(n)
 
-/** Bytes on disk of a folder: every file inside, links counted as links (never followed). */
+/** Bytes on disk of a folder: every file inside, links counted as links (never followed). Files and subfolders are
+ * measured in parallel — one after another took ~0.3 s for 30 topics with 300 review frames each. */
 export async function folderBytes(dir: string): Promise<number> {
-  let total = 0
   let entries: import('node:fs').Dirent[]
   try {
     entries = await readdir(dir, { withFileTypes: true })
   } catch {
     return 0
   }
-  for (const e of entries) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) total += await folderBytes(p)
-    else {
-      try {
-        total += (await lstat(p)).size
-      } catch {
-        // gone meanwhile
-      }
-    }
-  }
-  return total
+  const sizes = await Promise.all(
+    entries.map((e) => {
+      const p = join(dir, e.name)
+      if (e.isDirectory()) return folderBytes(p)
+      return lstat(p).then(
+        (st) => st.size,
+        () => 0 // gone meanwhile
+      )
+    })
+  )
+  return sizes.reduce((a, b) => a + b, 0)
 }
 
 const kind = async (abs: string): Promise<'dir' | 'link' | null> => {
@@ -55,12 +54,14 @@ export async function scanCleanup(root: string): Promise<CleanupPlan> {
   } catch {
     return { reels: [], bytes: 0, folders: 0 }
   }
-  const reels: CleanupPlan['reels'] = []
-  for (const d of dirs) {
-    if (!d.isDirectory() || !reelName(d.name)) continue // links, files (.DS_Store) and odd names stay
-    const bytes = await folderBytes(join(out, d.name))
-    reels.push({ name: d.name, folders: [{ path: `output/${d.name}`, bytes }], bytes })
-  }
+  const reels: CleanupPlan['reels'] = await Promise.all(
+    dirs
+      .filter((d) => d.isDirectory() && reelName(d.name)) // links, files (.DS_Store) and odd names stay
+      .map(async (d) => {
+        const bytes = await folderBytes(join(out, d.name))
+        return { name: d.name, folders: [{ path: `output/${d.name}`, bytes }], bytes }
+      })
+  )
   reels.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name))
   return { reels, bytes: reels.reduce((s, r) => s + r.bytes, 0), folders: reels.length }
 }
