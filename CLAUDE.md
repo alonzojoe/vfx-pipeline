@@ -150,6 +150,10 @@ YouTube pays for original, authored content and refuses "content that looks like
   `pause` (important beats only), `sfx: [...]`, `recap: {term, means}` (2x2 tick tiles), `cta: true` (handle pulses).
 - Generic `actions`: `{type:"pop", el:"#id", word, sfx}` reveals a hidden `.later` element on a word;
   `{type:"swap", from:"#a", to:"#b", word, sfx}` changes a value (balances, amounts) on a word.
+- **Frame 0 = the hook** (and the feed cover): an `"intro"` scene starting at 0 s is already drawn on frame 0, and a
+  big hook headline (the hook line, card names in orange; or `"hook": "… *word* …"`, `false` = off) sits above it until
+  the hook ends. Facts that pop later show their label + an orange "?" first. review.sh fails a frame 0 under 8%
+  content. Sound durations are cached between builds (`$TMPDIR/vfx-sfx-durations.json`). `docs/hook-first-frame.md`.
 - End sparkles sit around the sticker (never over the face).
 - Rotate the SFX style per video (accounting-terms: uisfx dreamy/minimal → celsius-fahrenheit-km-miles: uisfx organic).
 

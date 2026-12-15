@@ -50,6 +50,8 @@ Then:
 What changes every reel (never the same as the previous one — check `TOPICS.md`):
 - **Hook**: "This is X. This is Y." / a question ("Celsius or Fahrenheit?") / a surprising number ("Water boils at
   212 degrees?!") / "Most people get this wrong".
+  The hook is also the big **headline on frame 0** (the feed cover): keep it ≤ ~45 characters, or give a short
+  `"hook": "Snakes aren't *poisonous*!"` in script.json (`*word*` = orange). See `docs/hook-first-frame.md`.
 - **Look**: card colours + symbols, background, stickers, Joe's line, ending, CTA, SFX palette.
 
 Writing: short lines spoken like a friend, not a textbook; pauses only on big beats (after the question, at the
