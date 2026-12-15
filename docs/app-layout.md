@@ -12,12 +12,12 @@ reel. It is now split by **what each control is about**:
 
 | Row | What's in it | File |
 |---|---|---|
-| **Title bar** (52px, drags the window) | Logo + "vfx Studio" · reel picker · New reel · ⋯ menu | `TitleBar.tsx`, `AppMenu.tsx` |
+| **Title bar** (52px, drags the window) | Logo + "vfx Studio" · reel picker · theme switch · New reel | `TitleBar.tsx`, `ThemeSwitch.tsx` |
 | **Reel bar** (44px, right under it) | Script · Voice · Build · Render steps · voice engine · Warm/Clear/Raw · 30/60 · Review · Export | `ReelBar.tsx` |
 
 What moved:
-- **Theme** (Match macOS / Light / Dark) → the **⋯ menu** at the end of the title bar. You set it once, so it doesn't
-  need a place in the row.
+- **Theme** (Match macOS / Light / Dark) stays a 3-icon switch, right beside **New reel**. (For a few minutes on
+  Dec 16 it lived in a ⋯ menu; Joe wanted it one click away, so it came back.)
 - **Delete reel** (the trash button beside the name) → the **reel picker menu**, under Clean up, as
   "Delete <reel>…". It opens the same confirmation with sizes (`docs/cleanup.md`).
 - The **steps** are a stepper on the left of the reel bar: ✓ green when done, pulsing orange while running, an empty
@@ -62,14 +62,15 @@ narrowest one and the long-name ones too: the numbers can pass while something s
 On Linux, for example in a cloud session, run it under a virtual display: `xvfb-run -a npx electron --no-sandbox out/main/check.js` after `npm run build`.
 
 **When it runs:**
-- `./scripts/ship.sh` runs it whenever a commit touches the title bar, the reel bar, the ⋯ menu or a control in them.
+- `./scripts/ship.sh` runs it whenever a commit touches the title bar, the reel bar, the theme switch or a control in them.
 - The app-engineer agent runs it before every header commit.
 
 **When the header changes:**
-- Adding a control → put it in the row it belongs to (app-wide → title bar or ⋯ menu; about the open reel → reel bar), show it in the cases, and keep all 28 layouts passing.
+- Adding a control → put it in the row it belongs to (app-wide → title bar; about the open reel → reel bar), show it in the cases, and keep all 28 layouts passing.
 - Raising or lowering the window's `minWidth` in `src/main/index.ts` → change `WIDTHS` in `src/main/check.ts` to match.
 
 ## History
 
 - Dec 15, 2026: one-row title bar made responsive (long names end in "…"; labels hid below 1280px) + this checker.
-- Dec 16, 2026: split into title bar + reel bar (header B); theme → ⋯ menu; Delete reel → reel menu.
+- Dec 16, 2026: split into title bar + reel bar (header B); Delete reel → reel menu; the theme switch stays beside New
+  reel.
