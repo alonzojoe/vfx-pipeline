@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { TitleBar } from '@/components/editor/TitleBar'
 import { ReelBar, type Stages } from '@/components/editor/ReelBar'
 
-// Title bar layout checker (docs/app-layout.md). `npm run check:titlebar` opens this page in a hidden window
+// Title bar + reel bar layout checker (docs/app-layout.md). `npm run check:titlebar` opens this page in a hidden window
 // (src/main/check.ts), shows each case at each window width and asks measure() what's wrong.
 
 const reel = (name: string, draft = false): ProjectSummary => ({ name, title: name, hasVoice: !draft, hasBuild: !draft, hasFinal: false, draft, updatedAt: 0 })
@@ -36,13 +36,27 @@ const visible = (el: Element): boolean => {
 const nameOf = (el: Element): string =>
   el.getAttribute('aria-label') || el.textContent?.trim().replace(/\s+/g, ' ').slice(0, 40) || el.tagName.toLowerCase()
 
-/** Every problem the title bar has at the current window width (empty = good). */
+/** Every problem the title bar and the reel bar under it have at the current window width (empty = good). */
 export function measure(): string[] {
   const header = document.querySelector('header')
+  const reelBar = document.querySelector('[data-reel-bar]')
   if (!header) return ['no title bar on the page']
+  if (!reelBar) return ['no reel bar on the page']
+  const bad = [...measureBar(header, 'title bar', true).map((b) => `title bar: ${b}`), ...measureBar(reelBar, 'reel bar', false).map((b) => `reel bar: ${b}`)]
+  // the reel bar always shows all four steps and Export (its controls never hide)
+  for (const step of ['Script', 'Voice', 'Build', 'Render']) {
+    const el = [...reelBar.querySelectorAll('[aria-label]')].find((e) => e.getAttribute('aria-label')?.startsWith(`${step}:`))
+    if (!el || !visible(el)) bad.push(`reel bar: step "${step}" is missing`)
+  }
+  if (![...reelBar.querySelectorAll('button')].some((b) => /Export/.test(b.textContent ?? '') && visible(b))) bad.push('reel bar: "Export" is missing')
+  return bad
+}
+
+/** One bar: overflow, cut-off, overlapping and spilling controls; the title bar also checks New reel and the name. */
+function measureBar(header: Element, what: string, title: boolean): string[] {
   const h = header.getBoundingClientRect()
   const bad: string[] = []
-  if (header.scrollWidth > header.clientWidth + 1) bad.push(`title bar overflows by ${header.scrollWidth - header.clientWidth}px`)
+  if (header.scrollWidth > header.clientWidth + 1) bad.push(`${what} overflows by ${header.scrollWidth - header.clientWidth}px`)
 
   // every control fully inside the bar, clear of the macOS traffic lights (they end at x≈76)
   const controls: Box[] = [...header.querySelectorAll('button, [role="radiogroup"]')]
@@ -50,7 +64,7 @@ export function measure(): string[] {
     .map((el) => ({ el, name: nameOf(el), r: el.getBoundingClientRect() }))
   for (const c of controls) {
     if (c.r.right > h.right + 0.5) bad.push(`"${c.name}" is cut off on the right by ${Math.ceil(c.r.right - h.right)}px`)
-    if (c.r.left < 80) bad.push(`"${c.name}" sits under the window buttons (x=${Math.round(c.r.left)})`)
+    if (title && c.r.left < 80) bad.push(`"${c.name}" sits under the window buttons (x=${Math.round(c.r.left)})`)
   }
 
   // no two controls overlap (a control inside another, like a radio in its group, is fine)
@@ -75,6 +89,7 @@ export function measure(): string[] {
       .some((k) => k.getBoundingClientRect().right > right + 0.5 || k.getBoundingClientRect().left < left - 0.5)
     if (spill) bad.push(`"${c.name}" is too narrow for what's inside it`)
   }
+  if (!title) return bad
   const newReel = header.querySelector('[data-new-reel]')
   if (!newReel || !visible(newReel)) bad.push('"New reel" is missing')
 
