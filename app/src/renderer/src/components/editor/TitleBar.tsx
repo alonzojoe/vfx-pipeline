@@ -21,6 +21,8 @@ type Props = {
   onProject: (name: string) => void
   /** a reel was deleted: reload the list (the app opens another reel) */
   onReelDeleted: () => void
+  /** Clean up deleted output folders: reload the list (no more FINAL dots) and the open reel (no rendered video) */
+  onCleanedUp: () => void
   onNew: () => void
   onReview: () => void
   onExport: () => void
@@ -67,7 +69,7 @@ const WHAT: Record<string, string> = { hyperframes: 'script, cards, build', inpu
 const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
 
 /** Reel picker: every reel in hyperframes/, with "+ New reel" on top and Clean up (docs/cleanup.md) under the list. */
-function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew' | 'onReelDeleted'>): JSX.Element {
+function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, onCleanedUp }: Pick<Props, 'project' | 'projects' | 'busy' | 'onProject' | 'onNew' | 'onReelDeleted' | 'onCleanedUp'>): JSX.Element {
   const [open, setOpen] = useState(false)
   // what Clean up would free right now: measured each time the picker opens
   const [cleanup, setCleanup] = useState<CleanupPlan | null>(null)
@@ -187,9 +189,10 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
           bytes={confirm.bytes}
           run={() => window.api.runCleanup(confirm.reels.flatMap((r) => r.folders.map((f) => f.path)))}
           done={(r) => `Deleted ${r.removed} topic ${r.removed === 1 ? 'folder' : 'folders'}. Scripts and voices are untouched — export again any time.`}
-          onClose={() => {
+          onClose={(r) => {
             setConfirm(null)
             setCleanup(null)
+            if (r?.removed) onCleanedUp()
           }}
         />
       )}
@@ -211,7 +214,7 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted }
   )
 }
 
-export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen, onRegenerateVoice, canVoice }: Props): JSX.Element {
+export const TitleBar = memo(function TitleBar({ project, projects, stages, busy, onProject, onReelDeleted, onCleanedUp, onNew, onReview, onExport, fps, onFps, voiceFx, onVoiceFx, voice, onVoiceEngine, voiceOpen, onRegenerateVoice, canVoice }: Props): JSX.Element {
   const ready = !!project && !project.draft
   const exportLabel = busy === 'render' ? 'Exporting…' : 'Export'
   // Responsive (docs/app-layout.md, checked by `npm run check:titlebar` from 1100px — the window's minWidth — up):
@@ -228,7 +231,7 @@ export const TitleBar = memo(function TitleBar({ project, projects, stages, busy
         <span className="hidden whitespace-nowrap font-semibold tracking-tight min-[1280px]:inline">vfx Studio</span>
       </div>
 
-      <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} />
+      <ReelPicker project={project} projects={projects} busy={busy} onProject={onProject} onNew={onNew} onReelDeleted={onReelDeleted} onCleanedUp={onCleanedUp} />
 
       <div className="min-w-0 flex-1" />
 

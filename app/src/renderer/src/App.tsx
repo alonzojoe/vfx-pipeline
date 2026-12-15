@@ -269,6 +269,7 @@ export default function App(): JSX.Element {
           busy={runs.active?.kind ?? null}
           onProject={vfx.setCurrent}
           onReelDeleted={() => void vfx.loadProjects()}
+          onCleanedUp={() => void Promise.all([vfx.loadProjects(), vfx.reload()])}
           onNew={newReel}
           onReview={onReview}
           onExport={onExport}

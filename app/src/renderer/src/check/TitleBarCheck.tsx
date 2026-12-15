@@ -117,6 +117,7 @@ export function TitleBarCheck(): JSX.Element {
         busy={c.busy}
         onProject={() => {}}
         onReelDeleted={() => {}}
+        onCleanedUp={() => {}}
         onNew={() => {}}
         onReview={() => {}}
         onExport={() => {}}
