@@ -5,7 +5,7 @@ import type { AppInfo, Fps, Overrides, RunKind, ThemeSource, Usage, VoiceEngine,
 import { importFiles, mediaLibrary } from './services/media'
 import { readOverrides, writeOverrides } from './services/overrides'
 import { inside, projectName } from './services/paths'
-import { createProject, getProject, gitBranch, listProjects, setLineReaction } from './services/projects'
+import { createProject, getProject, listProjects, setLineReaction } from './services/projects'
 import { getFps, getRoot, getTheme, setFps, setRoot, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { hasClaude } from './services/shell'
@@ -46,8 +46,7 @@ function watchProject(win: () => BrowserWindow | null, name: string): void {
 }
 
 export async function appInfo(): Promise<AppInfo> {
-  const root = getRoot()
-  return { root, branch: root ? gitBranch(root) : null, claudeAvailable: await hasClaude() }
+  return { root: getRoot(), claudeAvailable: await hasClaude() }
 }
 
 /** Folders the renderer may reveal in Finder (renders, reviews, project folders). */

@@ -198,6 +198,8 @@ YouTube pays for original, authored content and refuses "content that looks like
   menu), Match macOS / Light / Dark switch, New reel; reel bar = steps, voice, Warm/Clear/Raw, 30/60, Review, Export. Both fit every width
   from 1100px (window minWidth); a long reel name ends in "…". `cd app && npm run check:titlebar` checks 28 layouts (4 cases × 7 widths) and saves
   screenshots to `app/out/check/` — run it after any header change (`ship.sh` does). Rules: `docs/app-layout.md`.
+- **Loading** (docs/app-loading.md): nothing on the way to the open reel waits for a shell, the network or the media
+  library; the preview reloads only when `builtAt` changes; caches key files by name + `srcAt` (a new voice take keeps its name).
 - **Usage bars** (timeline toolbar, beside Zoom): ElevenLabs credits left (`GET /v1/user/subscription`, key read from `.env` in the main
   process only — never sent to the window or logged) and Claude plan limits left (Claude Code's `rate_limit_event`
   stream-json lines from every chat, or a tiny Haiku ping when stale). Last readings in userData `usage.json`.

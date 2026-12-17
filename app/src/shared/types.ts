@@ -12,6 +12,8 @@ export type Clip = {
   label: string
   /** path relative to the vfx root (image/audio source), when the clip has one */
   src?: string
+  /** when that file last changed (ms) — a re-made voice keeps its name, so caches key on both */
+  srcAt?: number
   /** audio only */
   mediaStart?: number
   volume?: number
@@ -47,8 +49,6 @@ export type ProjectDetail = ProjectSummary & {
   stale: boolean
   /** vfx:// URL of the rendered FINAL mp4, if any */
   finalUrl: string | null
-  /** vfx:// URL of the voice take, if any */
-  voiceUrl: string | null
   lines: { text: string; react?: string }[]
 }
 
@@ -165,7 +165,6 @@ export type ChatEvent =
 
 export type AppInfo = {
   root: string | null
-  branch: string | null
   claudeAvailable: boolean
 }
 

@@ -9,7 +9,7 @@ export function checkOriginality(root: string, project: string): Promise<Origina
   return new Promise((resolve) => {
     const p = loginShell(`node scripts/originality.mjs ${q(project)} --json`, { cwd: root })
     let out = ''
-    p.stdout?.on('data', (b: Buffer) => (out += b.toString()))
+    p.stdout?.on('data', (s: string) => (out += s))
     p.on('error', () => resolve(null))
     p.on('close', () => {
       try {

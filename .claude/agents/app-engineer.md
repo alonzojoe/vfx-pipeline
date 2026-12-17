@@ -17,4 +17,5 @@ You work in `app/`. Read `app/README.md` and `.claude/rules/engineering.md` firs
   from 1100px (the window's minWidth) with short, long and very long reel names: nothing cut off, overlapping or
   spilling, "New reel" always whole. A new control in the bar → add it to a case in `src/renderer/src/check/TitleBarCheck.tsx`
   and keep it passing (hide its label on narrow windows, never let it squeeze the others). Rules: `docs/app-layout.md`.
+- Loading, preview, sounds or waveforms changed → keep the four rules in `docs/app-loading.md`.
 - Packaging: `npm run dist:mac` (dmg for arm64 + x64, unsigned — first launch: right-click → Open).

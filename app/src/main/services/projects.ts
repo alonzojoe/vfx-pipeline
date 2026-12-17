@@ -68,7 +68,11 @@ export function getProject(root: string, name: string): ProjectDetail {
   // composition paths are relative to hyperframes/<p>/ (assets → input/<p>, general → input/general)
   const toRoot = (src: string): string =>
     src.startsWith('assets/') ? `input/${name}/${src.slice(7)}` : src.startsWith('general/') ? `input/${src}` : `hyperframes/${name}/${src}`
-  for (const c of parsed.clips) if (c.src) c.src = toRoot(c.src)
+  for (const c of parsed.clips) {
+    if (!c.src) continue
+    c.src = toRoot(c.src)
+    c.srcAt = mtime(join(root, c.src))
+  }
   const script = readJson<Script>(join(dir, 'script.json'), {})
   const final = finalOf(root, name)
   const voice = `input/${name}/voice/script.mp3`
@@ -85,7 +89,6 @@ export function getProject(root: string, name: string): ProjectDetail {
     builtAt,
     stale: !!html && (voiceMissing || Math.max(...inputs.map(mtime)) > builtAt + 1000),
     finalUrl: final ? vfxUrl(final) : null,
-    voiceUrl: existsSync(join(root, voice)) ? vfxUrl(voice) : null,
     lines: (script.lines ?? []).map((l) => ({ text: l.text, react: l.react }))
   }
 }
@@ -97,15 +100,6 @@ export function setLineReaction(root: string, name: string, line: number, react:
   if (!script.lines?.[line]) throw new Error(`No line ${line + 1} in ${name}`)
   script.lines[line].react = react
   writeFileSync(file, JSON.stringify(script, null, 2) + '\n')
-}
-
-export function gitBranch(root: string): string | null {
-  try {
-    const head = readFileSync(join(root, '.git', 'HEAD'), 'utf8').trim()
-    return head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7)
-  } catch {
-    return null
-  }
 }
 
 /**

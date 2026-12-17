@@ -75,6 +75,8 @@ A CapCut-style editor on top of this pipeline — no Terminal needed:
 - **Clean up** in the reel picker deletes every topic's folder in `output/` (videos + review frames; scripts and voices
   stay), and the **trash button beside the reel name** deletes the open reel completely. Both show what goes and how much
   space it frees, and ask before deleting. See `docs/cleanup.md`.
+- **Opens fast:** the reel shows without waiting for the media library, and a rebuild reloads only what changed.
+  See `docs/app-loading.md`.
 - **Usage bars** above the timeline, beside Zoom: what's left of your **ElevenLabs** credits and your **Claude** plan, as an icon + bar
   each (green → amber → red); hover for the numbers and reset time, click to check again.
 - **Export** at **30 or 60 fps** with a **progress bar** (Preparing → Rendering frames → Encoding → Balancing loudness;

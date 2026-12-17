@@ -83,9 +83,9 @@ src/main/            Electron main process
   ipc.ts             all IPC handlers + file watching (reloads after builds/chat edits)
   services/
     protocol.ts      vfx://root/<path> → hyperframes/, input/, output/ only (no dotfiles, Range support) + preview bridge
-    previewBridge.ts script injected into index.html so the app can seek the composition
+    previewBridge.ts script injected into index.html so the app can seek the composition; its sounds aren't loaded (tested: npm test)
     timeline.ts      index.html → timeline clips (tested: npm test)
-    projects.ts      list/read projects, swap a line's reaction, git branch
+    projects.ts      list/read projects, swap a line's reaction (tested: npm test)
     media.ts         stickers / sfx / backgrounds / project files, Finder import
     overrides.ts     overrides.json read/write
     runner.ts        make / voice / build / render / review / setup-voice via the login shell
@@ -94,12 +94,14 @@ src/main/            Electron main process
     usage.ts         ElevenLabs credits + Claude rate-limit parsing (tested: npm test)
     usageStore.ts    last usage readings (userData/usage.json), Claude ping, change events
     cleanup.ts       Clean up (output/<topic> folders) + Delete reel, measured first (tested: npm test)
+    shell.ts         login-shell commands: streamed text, Stop ends everything they started (tested: npm test)
 src/preload/         typed window.api
 src/shared/types.ts  types shared by main + renderer
 src/renderer/src/
   App.tsx            layout + wiring
   components/ui/     shadcn/ui
   components/editor/ TitleBar, VoiceEngine, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
+  lib/audio.ts       decoded sounds, shared by playback and waveforms (why and how: docs/app-loading.md)
   hooks/             useVfx, usePlayback, useAudioEngine, useEdits, useRuns, useUsage, useVoiceEngine
 ```
 

@@ -163,7 +163,7 @@ export const MediaBin = memo(function MediaBin({ project, media, onImported, onN
             <div className="grid grid-cols-2 gap-2">
               {media?.backgrounds.map((b) => (
                 <div key={b.path} className="overflow-hidden rounded-lg border border-border">
-                  <img src={b.url} alt={b.name} className="h-28 w-full object-cover" />
+                  <img src={b.url} alt={b.name} loading="lazy" className="h-28 w-full object-cover" />
                   <div className="truncate px-2 py-1 text-xs text-muted-foreground">{b.name}</div>
                 </div>
               ))}
@@ -188,7 +188,7 @@ export const MediaBin = memo(function MediaBin({ project, media, onImported, onN
                       onDragStart={drag(f)}
                       className="flex cursor-grab items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 hover:border-primary/60"
                     >
-                      {f.kind === 'image' ? <img src={f.url} alt="" className="h-8 w-8 rounded object-cover" /> : icon(f.kind)}
+                      {f.kind === 'image' ? <img src={f.url} alt="" loading="lazy" className="h-8 w-8 rounded object-cover" /> : icon(f.kind)}
                       <span className="truncate">{f.name}</span>
                     </div>
                   )

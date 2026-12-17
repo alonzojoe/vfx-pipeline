@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import type { ChatEvent } from '../../shared/types'
-import { loginShell, q } from './shell'
+import { loginShell, q, stopShell } from './shell'
 import { noteClaudeLine } from './usageStore'
 
 /** A reel made with "+ New reel" has a script.json with no lines yet. */
@@ -111,8 +111,8 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
   child = proc
   let buf = ''
   let errText = ''
-  proc.stdout?.on('data', (b: Buffer) => {
-    buf += b.toString()
+  proc.stdout?.on('data', (s: string) => {
+    buf += s
     let i: number
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim()
@@ -145,7 +145,7 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
       }
     }
   })
-  proc.stderr?.on('data', (b: Buffer) => (errText += b.toString()))
+  proc.stderr?.on('data', (s: string) => (errText += s))
   proc.on('exit', (code) => {
     if (child === proc) child = null
     if (code && code !== 0 && code !== 143) {
@@ -157,6 +157,6 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
 }
 
 export function stopChat(): void {
-  child?.kill('SIGTERM')
+  if (child) stopShell(child)
   child = null
 }

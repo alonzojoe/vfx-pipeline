@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Usage } from '../../shared/types'
-import { loginShell } from './shell'
+import { loginShell, stopShell } from './shell'
 import { claudeFromEvent, elevenUsage, fresh, type RateLimitEvent } from './usage'
 
 /** Last readings, kept in userData/usage.json so the bars show something the moment the app opens. */
@@ -71,8 +71,8 @@ export function pingClaude(): Promise<Usage> {
       { cwd: tmpdir() }
     )
     let buf = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      buf += b.toString()
+    p.stdout?.on('data', (s: string) => {
+      buf += s
       let i: number
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i)
@@ -88,7 +88,7 @@ export function pingClaude(): Promise<Usage> {
       pinging = null
       resolve(getUsage())
     }
-    const t = setTimeout(() => p.kill('SIGTERM'), 30_000)
+    const t = setTimeout(() => stopShell(p), 30_000)
     p.on('exit', () => (clearTimeout(t), done()))
     p.on('error', () => (clearTimeout(t), done()))
   })
