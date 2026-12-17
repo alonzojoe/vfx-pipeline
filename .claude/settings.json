@@ -3,7 +3,14 @@
   "includeCoAuthoredBy": false,
   "attribution": {
     "commit": "",
-    "pr": ""
+    "pr": "",
+    "sessionUrl": false
+  },
+  "env": {
+    "GIT_AUTHOR_NAME": "alonzojoe",
+    "GIT_AUTHOR_EMAIL": "alonzojoenell2k15@gmail.com",
+    "GIT_COMMITTER_NAME": "alonzojoe",
+    "GIT_COMMITTER_EMAIL": "alonzojoenell2k15@gmail.com"
   },
   "permissions": {
     "deny": [
