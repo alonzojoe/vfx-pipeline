@@ -56,5 +56,5 @@ export function useVfx() {
   /** still reading the reel list or the open reel */
   const loading = !listed || (!!current && !project)
 
-  return { info, projects, current, setCurrent, project, media, loading, error, reload, loadProjects, chooseRoot, setMedia, patch }
+  return { info, projects, current, setCurrent, project, media, loading, error, reload, loadProjects, chooseRoot, patch }
 }

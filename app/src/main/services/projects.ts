@@ -89,7 +89,6 @@ export function getProject(root: string, name: string): ProjectDetail {
     builtAt,
     stale: !!html && (voiceMissing || Math.max(...inputs.map(mtime)) > builtAt + 1000),
     finalUrl: final ? vfxUrl(final) : null,
-    voiceUrl: existsSync(join(root, voice)) ? vfxUrl(voice) : null,
     lines: (script.lines ?? []).map((l) => ({ text: l.text, react: l.react }))
   }
 }

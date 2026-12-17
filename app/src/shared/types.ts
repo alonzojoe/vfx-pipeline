@@ -49,8 +49,6 @@ export type ProjectDetail = ProjectSummary & {
   stale: boolean
   /** vfx:// URL of the rendered FINAL mp4, if any */
   finalUrl: string | null
-  /** vfx:// URL of the voice take, if any */
-  voiceUrl: string | null
   lines: { text: string; react?: string }[]
 }
 
