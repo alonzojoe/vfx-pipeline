@@ -300,7 +300,7 @@ export default function App(): JSX.Element {
             chat={
               <Chat
                 project={vfx.current}
-                available={!!info?.claudeAvailable}
+                available={info?.claudeAvailable ?? true}
                 draft={!!summary?.draft}
                 voice={voice}
                 voiceChoice={newVoice}

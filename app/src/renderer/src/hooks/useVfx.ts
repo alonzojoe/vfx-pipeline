@@ -29,10 +29,9 @@ export function useVfx() {
   }, [current])
 
   useEffect(() => {
-    window.api.info().then((i) => {
-      setInfo(i)
-      if (i.root) loadProjects().catch((e) => setError(String(e)))
-    })
+    // side by side: info waits for the Claude check, the reels don't have to (no vfx folder yet → App asks for one)
+    window.api.info().then(setInfo)
+    loadProjects().catch((e) => setError(String(e)))
   }, [loadProjects])
 
   useEffect(() => {
