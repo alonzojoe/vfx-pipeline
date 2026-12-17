@@ -71,7 +71,6 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
   const [ready, setReady] = useState(false)
   const [safe, setSafe] = useState(true)
   const [final, setFinal] = useState(false)
-  const [nonce, setNonce] = useState(0)
 
   useLayoutEffect(() => {
     const el = box.current
@@ -84,11 +83,9 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
     return () => ro.disconnect()
   }, [])
 
-  // reload the composition whenever the project is rebuilt (a timeline move changes only builtAt)
-  useEffect(() => {
-    setReady(false)
-    setNonce((n) => n + 1)
-  }, [project?.compositionUrl, project?.builtAt])
+  // a new URL per build reloads the composition once when the project is rebuilt (a timeline move changes only builtAt)
+  const composition = project ? `${project.compositionUrl}?v=${project.builtAt}` : ''
+  useEffect(() => setReady(false), [composition])
 
   useEffect(() => {
     const onMsg = (e: MessageEvent): void => {
@@ -163,10 +160,10 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
               <video ref={video} src={project.finalUrl} className="h-full w-full" playsInline />
             ) : (
               <iframe
-                key={nonce}
+                key={composition}
                 ref={frame}
                 title="Reel preview"
-                src={`${project.compositionUrl}?v=${nonce}`}
+                src={composition}
                 className={cn('pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white', !ready && 'opacity-0')}
                 style={{ width: W, height: H, transform: `scale(${scale})` }}
               />
