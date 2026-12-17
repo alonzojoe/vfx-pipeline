@@ -1,5 +1,5 @@
 import { protocol } from 'electron'
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { extname } from 'node:path'
 import { Readable } from 'node:stream'
 import { inside, servable } from './paths'
@@ -62,7 +62,8 @@ export function handleVfxProtocol(getRoot: () => string | null): void {
     } catch {
       return new Response('forbidden', { status: 403 })
     }
-    if (!existsSync(abs) || !statSync(abs).isFile()) return new Response('not found', { status: 404 })
+    const file = statSync(abs, { throwIfNoEntry: false })
+    if (!file?.isFile()) return new Response('not found', { status: 404 })
     const type = MIME[extname(abs).toLowerCase()] ?? 'application/octet-stream'
     const origin = allowOrigin(req.headers.get('origin'))
     const headers: Record<string, string> = { 'Content-Type': type, 'Cache-Control': 'no-cache', Vary: 'Origin' }
@@ -72,7 +73,7 @@ export function handleVfxProtocol(getRoot: () => string | null): void {
       return new Response(previewHtml(readFileSync(abs, 'utf8')), { headers })
     }
 
-    const size = statSync(abs).size
+    const size = file.size
     const range = byteRange(req.headers.get('range'), size)
     if (range === 'invalid') return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${size}` } })
     if (range) {
