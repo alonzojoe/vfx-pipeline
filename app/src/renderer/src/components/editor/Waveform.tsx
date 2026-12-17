@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { peaksOf } from '@/lib/waveform'
 
-type Props = { src: string; from: number; duration: number; width: number; height: number; color?: string }
+type Props = { src: string; srcAt?: number; from: number; duration: number; width: number; height: number; color?: string }
 
 /** Draws the slice [from, from+duration] of an audio file's waveform. */
 /** --wave from the theme; re-reads when the theme flips light ↔ dark (html class changes) */
@@ -16,12 +16,12 @@ function useWaveColor(): string {
   return c
 }
 
-export function Waveform({ src, from, duration, width, height, color }: Props): JSX.Element {
+export function Waveform({ src, srcAt, from, duration, width, height, color }: Props): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   const themed = useWaveColor()
   useEffect(() => {
     let alive = true
-    peaksOf(src).then((p) => {
+    peaksOf(src, srcAt).then((p) => {
       const c = ref.current
       if (!alive || !p || !c) return
       const dpr = window.devicePixelRatio || 1
@@ -43,6 +43,6 @@ export function Waveform({ src, from, duration, width, height, color }: Props): 
     return () => {
       alive = false
     }
-  }, [src, from, duration, width, height, color, themed])
+  }, [src, srcAt, from, duration, width, height, color, themed])
   return <canvas ref={ref} aria-hidden="true" style={{ width, height }} className="pointer-events-none opacity-90" />
 }

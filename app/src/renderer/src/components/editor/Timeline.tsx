@@ -257,7 +257,7 @@ export const Timeline = memo(function Timeline({ project, clock, selectedId, onS
                           <img src={vfxUrlOf(c.src)} alt="" draggable={false} className="h-[28px] w-[28px] shrink-0 rounded object-cover" />
                         )}
                         {c.track === 'voice' && c.src ? (
-                          <Waveform src={c.src} from={c.mediaStart ?? 0} duration={c.duration} width={Math.max(1, w - 6)} height={rowH - 12} />
+                          <Waveform src={c.src} srcAt={c.srcAt} from={c.mediaStart ?? 0} duration={c.duration} width={Math.max(1, w - 6)} height={rowH - 12} />
                         ) : (
                           w > 24 && <span className="truncate">{c.label}</span>
                         )}
