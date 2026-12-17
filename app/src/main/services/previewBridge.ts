@@ -3,7 +3,7 @@
  * The renderer posts {type:'vfx:seek', t}; the bridge shows the clips alive at t and seeks the GSAP timeline,
  * the same way the HyperFrames renderer does per frame. Audio stays silent here (the app plays it).
  */
-export const PREVIEW_BRIDGE = `
+const PREVIEW_BRIDGE = `
 (function () {
   var root = document.querySelector('[data-composition-id]');
   var clips = Array.prototype.slice.call(document.querySelectorAll('[data-start]')).filter(function (e) {
@@ -33,3 +33,10 @@ export const PREVIEW_BRIDGE = `
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else ready();
 })();
 `
+
+/**
+ * The composition as the app previews it: bridge added, and its <audio> never downloaded — the app plays the sound
+ * itself (useAudioEngine). Renders read index.html from disk, so they don't see this.
+ */
+export const previewHtml = (html: string): string =>
+  html.replace(/<audio /g, '<audio preload="none" ').replace('</body>', () => `<script>${PREVIEW_BRIDGE}</script></body>`)

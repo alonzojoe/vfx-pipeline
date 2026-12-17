@@ -4,7 +4,7 @@ import { extname } from 'node:path'
 import { Readable } from 'node:stream'
 import { inside, servable } from './paths'
 import { byteRange } from './range'
-import { PREVIEW_BRIDGE } from './previewBridge'
+import { previewHtml } from './previewBridge'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -69,8 +69,7 @@ export function handleVfxProtocol(getRoot: () => string | null): void {
     if (origin) headers['Access-Control-Allow-Origin'] = origin
 
     if (/\/hyperframes\/[^/]+\/index\.html$/.test(abs.replace(/\\/g, '/'))) {
-      const html = readFileSync(abs, 'utf8').replace('</body>', `<script>${PREVIEW_BRIDGE}</script></body>`)
-      return new Response(html, { headers })
+      return new Response(previewHtml(readFileSync(abs, 'utf8')), { headers })
     }
 
     const size = statSync(abs).size
