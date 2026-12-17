@@ -17,7 +17,7 @@
     "postinstall": "electron-builder install-app-deps",
     "icon": "node --experimental-strip-types --no-warnings scripts/build-icon.ts",
     "check:titlebar": "electron-vite build && electron out/main/check.js",
-    "test": "tsx src/main/services/timeline.test.ts && tsx src/main/services/paths.test.ts && tsx src/main/services/usage.test.ts && tsx src/main/services/previewBridge.test.ts && tsx src/main/services/cleanup.test.ts && tsx src/main/services/voiceEngine.test.ts && tsx src/renderer/src/lib/runLog.test.ts && tsx src/renderer/src/lib/usage.test.ts && tsx src/renderer/src/lib/bytes.test.ts",
+    "test": "tsx src/main/services/timeline.test.ts && tsx src/main/services/paths.test.ts && tsx src/main/services/usage.test.ts && tsx src/main/services/previewBridge.test.ts && tsx src/main/services/projects.test.ts && tsx src/main/services/cleanup.test.ts && tsx src/main/services/voiceEngine.test.ts && tsx src/renderer/src/lib/runLog.test.ts && tsx src/renderer/src/lib/usage.test.ts && tsx src/renderer/src/lib/bytes.test.ts",
     "predev": "node --experimental-strip-types --no-warnings scripts/ensure-deps.ts && node --experimental-strip-types --no-warnings scripts/dev-app-name.ts",
     "prebuild": "node --experimental-strip-types --no-warnings scripts/ensure-deps.ts"
   },
