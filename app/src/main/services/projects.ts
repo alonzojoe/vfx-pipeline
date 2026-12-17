@@ -68,7 +68,11 @@ export function getProject(root: string, name: string): ProjectDetail {
   // composition paths are relative to hyperframes/<p>/ (assets → input/<p>, general → input/general)
   const toRoot = (src: string): string =>
     src.startsWith('assets/') ? `input/${name}/${src.slice(7)}` : src.startsWith('general/') ? `input/${src}` : `hyperframes/${name}/${src}`
-  for (const c of parsed.clips) if (c.src) c.src = toRoot(c.src)
+  for (const c of parsed.clips) {
+    if (!c.src) continue
+    c.src = toRoot(c.src)
+    c.srcAt = mtime(join(root, c.src))
+  }
   const script = readJson<Script>(join(dir, 'script.json'), {})
   const final = finalOf(root, name)
   const voice = `input/${name}/voice/script.mp3`

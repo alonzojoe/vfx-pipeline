@@ -12,6 +12,8 @@ export type Clip = {
   label: string
   /** path relative to the vfx root (image/audio source), when the clip has one */
   src?: string
+  /** when that file last changed (ms) — a re-made voice keeps its name, so caches key on both */
+  srcAt?: number
   /** audio only */
   mediaStart?: number
   volume?: number
