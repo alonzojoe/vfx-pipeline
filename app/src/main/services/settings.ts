@@ -8,26 +8,31 @@ type Settings = { root?: string; theme?: ThemeSource; fps?: Fps }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
 
+let saved: Settings | null = null
+/** Read from disk once: the vfx folder is looked up for every file the preview loads. */
 function read(): Settings {
+  if (saved) return saved
   try {
-    return JSON.parse(readFileSync(file(), 'utf8'))
+    saved = JSON.parse(readFileSync(file(), 'utf8')) as Settings
   } catch {
-    return {}
+    saved = {}
   }
+  return saved
 }
 
 export const isVfxRoot = (dir: string): boolean => existsSync(join(dir, 'hyperframes')) && existsSync(join(dir, 'scripts'))
 
 /** The vfx workspace: saved choice → the repo this app lives in (dev) → ~/Desktop/vfx. */
 export function getRoot(): string | null {
-  const saved = read().root
-  const candidates = [saved, resolve(app.getAppPath(), '..'), join(homedir(), 'Desktop', 'vfx')]
+  const candidates = [read().root, resolve(app.getAppPath(), '..'), join(homedir(), 'Desktop', 'vfx')]
   return candidates.find((c): c is string => !!c && isVfxRoot(c)) ?? null
 }
 
 function write(patch: Settings): void {
   mkdirSync(dirname(file()), { recursive: true })
-  writeFileSync(file(), JSON.stringify({ ...read(), ...patch }, null, 2))
+  const next = { ...read(), ...patch }
+  writeFileSync(file(), JSON.stringify(next, null, 2))
+  saved = next
 }
 
 export function setRoot(dir: string): boolean {
