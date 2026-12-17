@@ -19,13 +19,14 @@ export function useVfx() {
   }, [])
 
   const reload = useCallback(async () => {
-    if (!current) return setProject(null)
+    if (!current) return setProject(null), setError(null)
     try {
       // the reel shows as soon as it's read; the media bin (1,000+ sounds) fills in right after
       await Promise.all([window.api.getProject(current).then(setProject), window.api.media(current).then(setMedia)])
       setError(null)
     } catch (e) {
       setError(String((e as Error).message ?? e))
+      setProject((p) => (p?.name === current ? p : null)) // never show the previous reel under this one's name
     }
   }, [current])
 
@@ -45,6 +46,7 @@ export function useVfx() {
   const chooseRoot = useCallback(async () => {
     const i = await window.api.chooseRoot()
     setInfo(i)
+    setError(null)
     if (i.root) await loadProjects()
   }, [loadProjects])
 
