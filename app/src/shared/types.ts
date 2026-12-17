@@ -167,7 +167,6 @@ export type ChatEvent =
 
 export type AppInfo = {
   root: string | null
-  branch: string | null
   claudeAvailable: boolean
 }
 

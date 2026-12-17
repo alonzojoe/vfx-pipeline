@@ -103,15 +103,6 @@ export function setLineReaction(root: string, name: string, line: number, react:
   writeFileSync(file, JSON.stringify(script, null, 2) + '\n')
 }
 
-export function gitBranch(root: string): string | null {
-  try {
-    const head = readFileSync(join(root, '.git', 'HEAD'), 'utf8').trim()
-    return head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7)
-  } catch {
-    return null
-  }
-}
-
 /**
  * "+ New reel": create and open a draft reel named new-reel (new-reel-2, … if taken), ready for dropped files and a
  * pasted script. build.mjs + make.sh come from hyperframes/_template (the current two-comparison builder, so a new reel
