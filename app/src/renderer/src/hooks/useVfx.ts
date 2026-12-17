@@ -8,11 +8,13 @@ export function useVfx() {
   const [current, setCurrent] = useState<string | null>(null)
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [media, setMedia] = useState<MediaLibrary | null>(null)
+  const [listed, setListed] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const loadProjects = useCallback(async () => {
     const list = await window.api.listProjects()
     setProjects(list)
+    setListed(true)
     setCurrent((c) => (c && list.some((p) => p.name === c) ? c : (list[0]?.name ?? null)))
   }, [])
 
@@ -49,5 +51,8 @@ export function useVfx() {
   /** optimistic local edit of the open project (the rebuild then replaces it with the real result) */
   const patch = useCallback((fn: (p: ProjectDetail) => ProjectDetail) => setProject((p) => (p ? fn(p) : p)), [])
 
-  return { info, projects, current, setCurrent, project, media, error, reload, loadProjects, chooseRoot, setMedia, patch }
+  /** still reading the reel list or the open reel */
+  const loading = !listed || (!!current && !project)
+
+  return { info, projects, current, setCurrent, project, media, loading, error, reload, loadProjects, chooseRoot, setMedia, patch }
 }

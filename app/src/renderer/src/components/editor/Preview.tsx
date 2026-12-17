@@ -12,6 +12,7 @@ const H = 1920
 
 type Props = {
   project: ProjectDetail | null
+  loading: boolean
   /** the playhead — only the small parts below that show it subscribe, so playback doesn't re-render the panel */
   clock: Clock
   playing: boolean
@@ -61,7 +62,7 @@ function TimeReadout({ clock, duration }: { clock: Clock; duration: number }): J
 }
 
 /** The reel itself: the HyperFrames composition in an iframe, seeked frame-accurately to the playhead. */
-export const Preview = memo(function Preview({ project, clock, playing, onTime, onToggle, fps }: Props): JSX.Element {
+export const Preview = memo(function Preview({ project, loading, clock, playing, onTime, onToggle, fps }: Props): JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -178,7 +179,7 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
               </div>
             )}
           </div>
-        ) : (
+        ) : loading ? null : (
           <p className="text-muted-foreground">No project yet — paste a script in the chat to make one.</p>
         )}
       </div>
