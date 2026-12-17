@@ -8,7 +8,11 @@ export const q = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`
 
 export function loginShell(cmd: string, opts: SpawnOptions = {}): ChildProcess {
   const sh = process.env.SHELL || '/bin/zsh'
-  return spawn(sh, ['-l', '-c', cmd], { ...opts, env: { ...process.env, FORCE_COLOR: '0', ...opts.env } })
+  const child = spawn(sh, ['-l', '-c', cmd], { ...opts, env: { ...process.env, FORCE_COLOR: '0', ...opts.env } })
+  // decode as a stream: a → or … split over two chunks stays whole
+  child.stdout?.setEncoding('utf8')
+  child.stderr?.setEncoding('utf8')
+  return child
 }
 
 let claude: Promise<boolean> | null = null

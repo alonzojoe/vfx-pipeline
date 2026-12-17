@@ -42,9 +42,9 @@ export function startRun(win: BrowserWindow, root: string, kind: RunKind, projec
   const child = loginShell(command, { cwd: root })
   runs.set(runId, child)
   let log = ''
-  const out = (b: Buffer): void => {
-    log += b.toString()
-    send({ runId, type: 'log', text: b.toString() })
+  const out = (text: string): void => {
+    log += text
+    send({ runId, type: 'log', text })
   }
   child.stdout?.on('data', out)
   child.stderr?.on('data', out)

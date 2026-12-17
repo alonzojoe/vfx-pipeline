@@ -71,8 +71,8 @@ export function pingClaude(): Promise<Usage> {
       { cwd: tmpdir() }
     )
     let buf = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      buf += b.toString()
+    p.stdout?.on('data', (s: string) => {
+      buf += s
       let i: number
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i)

@@ -111,8 +111,8 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
   child = proc
   let buf = ''
   let errText = ''
-  proc.stdout?.on('data', (b: Buffer) => {
-    buf += b.toString()
+  proc.stdout?.on('data', (s: string) => {
+    buf += s
     let i: number
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim()
@@ -145,7 +145,7 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
       }
     }
   })
-  proc.stderr?.on('data', (b: Buffer) => (errText += b.toString()))
+  proc.stderr?.on('data', (s: string) => (errText += s))
   proc.on('exit', (code) => {
     if (child === proc) child = null
     if (code && code !== 0 && code !== 143) {
