@@ -19,9 +19,8 @@ export function useVfx() {
   const reload = useCallback(async () => {
     if (!current) return setProject(null)
     try {
-      const [p, m] = await Promise.all([window.api.getProject(current), window.api.media(current)])
-      setProject(p)
-      setMedia(m)
+      // the reel shows as soon as it's read; the media bin (1,000+ sounds) fills in right after
+      await Promise.all([window.api.getProject(current).then(setProject), window.api.media(current).then(setMedia)])
       setError(null)
     } catch (e) {
       setError(String((e as Error).message ?? e))
