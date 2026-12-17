@@ -12,6 +12,9 @@ const H = 1920
 
 type Props = {
   project: ProjectDetail | null
+  loading: boolean
+  /** why the reel couldn't be read, when it couldn't */
+  error: string | null
   /** the playhead — only the small parts below that show it subscribe, so playback doesn't re-render the panel */
   clock: Clock
   playing: boolean
@@ -61,7 +64,7 @@ function TimeReadout({ clock, duration }: { clock: Clock; duration: number }): J
 }
 
 /** The reel itself: the HyperFrames composition in an iframe, seeked frame-accurately to the playhead. */
-export const Preview = memo(function Preview({ project, clock, playing, onTime, onToggle, fps }: Props): JSX.Element {
+export const Preview = memo(function Preview({ project, loading, error, clock, playing, onTime, onToggle, fps }: Props): JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -71,7 +74,6 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
   const [ready, setReady] = useState(false)
   const [safe, setSafe] = useState(true)
   const [final, setFinal] = useState(false)
-  const [nonce, setNonce] = useState(0)
 
   useLayoutEffect(() => {
     const el = box.current
@@ -84,11 +86,10 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
     return () => ro.disconnect()
   }, [])
 
-  // reload the composition whenever the project is rebuilt (a timeline move changes only builtAt)
-  useEffect(() => {
-    setReady(false)
-    setNonce((n) => n + 1)
-  }, [project?.compositionUrl, project?.builtAt])
+  // a new URL per build reloads the composition once when the project is rebuilt (a timeline move changes only builtAt)
+  const composition = project ? `${project.compositionUrl}?v=${project.builtAt}` : ''
+  // …and so does coming back from the Rendered video: not ready again until it loads, then it seeks to the playhead
+  useEffect(() => setReady(false), [composition, final])
 
   useEffect(() => {
     const onMsg = (e: MessageEvent): void => {
@@ -163,10 +164,10 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
               <video ref={video} src={project.finalUrl} className="h-full w-full" playsInline />
             ) : (
               <iframe
-                key={nonce}
+                key={composition}
                 ref={frame}
                 title="Reel preview"
-                src={`${project.compositionUrl}?v=${nonce}`}
+                src={composition}
                 className={cn('pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white', !ready && 'opacity-0')}
                 style={{ width: W, height: H, transform: `scale(${scale})` }}
               />
@@ -180,7 +181,9 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
               </div>
             )}
           </div>
-        ) : (
+        ) : error ? (
+          <p role="alert" className="max-w-sm select-text text-center text-muted-foreground">Couldn't open this reel: {error}</p>
+        ) : loading ? null : (
           <p className="text-muted-foreground">No project yet — paste a script in the chat to make one.</p>
         )}
       </div>

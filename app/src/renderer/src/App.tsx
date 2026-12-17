@@ -293,14 +293,14 @@ export default function App(): JSX.Element {
         />
         <div className="flex min-h-0 flex-1">
           <MediaBin project={vfx.current} media={vfx.media} onImported={vfx.reload} onNew={newReel} />
-          <Preview project={project} clock={pb.clock} playing={pb.playing} onTime={pb.setTime} onToggle={pb.toggle} fps={fps} />
+          <Preview project={project} loading={vfx.loading} error={vfx.error} clock={pb.clock} playing={pb.playing} onTime={pb.setTime} onToggle={pb.toggle} fps={fps} />
           <RightPanel
             tab={tab}
             onTab={setTab}
             chat={
               <Chat
                 project={vfx.current}
-                available={!!info?.claudeAvailable}
+                available={info?.claudeAvailable ?? true}
                 draft={!!summary?.draft}
                 voice={voice}
                 voiceChoice={newVoice}

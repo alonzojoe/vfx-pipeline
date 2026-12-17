@@ -4,6 +4,7 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerIpc } from './ipc'
 import { handleVfxProtocol, registerVfxScheme } from './services/protocol'
 import { getRoot, getTheme } from './services/settings'
+import { hasClaude } from './services/shell'
 import { windowBackground } from './services/theme'
 import devIcon from '../../build/icon.png?asset'
 
@@ -11,6 +12,7 @@ registerVfxScheme()
 // menu items ("About / Hide / Quit vfx Studio") and the About panel use this name; the bold menu-bar title comes from
 // the app bundle (electron-builder sets it; `npm run dev` gets it from scripts/dev-app-name.ts)
 app.setName('vfx Studio')
+void hasClaude() // a login shell can take a while: start it now, so the answer is there when the window asks
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
