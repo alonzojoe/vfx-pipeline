@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { peaksOf } from '@/lib/waveform'
 
-type Props = { src: string; srcAt?: number; from: number; duration: number; width: number; height: number; color?: string }
+type Props = { src: string; srcAt?: number; from: number; duration: number; width: number; height: number; color: string }
 
-/** Draws the slice [from, from+duration] of an audio file's waveform. */
 /** --wave from the theme; re-reads when the theme flips light ↔ dark (html class changes) */
-function useWaveColor(): string {
+export function useWaveColor(): string {
   const read = (): string => getComputedStyle(document.documentElement).getPropertyValue('--wave').trim() || '#4ade80'
   const [c, setC] = useState(read)
   useEffect(() => {
@@ -16,9 +15,9 @@ function useWaveColor(): string {
   return c
 }
 
+/** Draws the slice [from, from+duration] of an audio file's waveform. */
 export function Waveform({ src, srcAt, from, duration, width, height, color }: Props): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
-  const themed = useWaveColor()
   useEffect(() => {
     let alive = true
     peaksOf(src, srcAt).then((p) => {
@@ -29,7 +28,7 @@ export function Waveform({ src, srcAt, from, duration, width, height, color }: P
       c.height = Math.floor(height * dpr)
       const g = c.getContext('2d')!
       g.clearRect(0, 0, c.width, c.height)
-      g.fillStyle = color ?? themed
+      g.fillStyle = color
       const bars = Math.max(1, Math.floor(width / 3))
       for (let i = 0; i < bars; i++) {
         const a = Math.floor((from + (i / bars) * duration) * p.rate)
@@ -43,6 +42,6 @@ export function Waveform({ src, srcAt, from, duration, width, height, color }: P
     return () => {
       alive = false
     }
-  }, [src, srcAt, from, duration, width, height, color, themed])
+  }, [src, srcAt, from, duration, width, height, color])
   return <canvas ref={ref} aria-hidden="true" style={{ width, height }} className="pointer-events-none opacity-90" />
 }

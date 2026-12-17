@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Waveform } from './Waveform'
+import { useWaveColor, Waveform } from './Waveform'
 import { UsageBars } from './UsageBars'
 import { clamp, MEDIA_MIME } from '@/lib/time'
 import { vfxUrlOf } from '@/lib/vfx'
@@ -60,6 +60,7 @@ function Playhead({ clock, pps, scroller }: { clock: Clock; pps: number; scrolle
 export const Timeline = memo(function Timeline({ project, clock, selectedId, onSeek, onSelect, onMove, onDropMedia, onDelete }: Props): JSX.Element {
   const [pps, setPps] = useState(48) // pixels per second
   const [snap, setSnap] = useState(true)
+  const wave = useWaveColor()
   const [drag, setDrag] = useState<{ id: string; dx: number } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const duration = project?.duration ?? 0
@@ -257,7 +258,7 @@ export const Timeline = memo(function Timeline({ project, clock, selectedId, onS
                           <img src={vfxUrlOf(c.src)} alt="" draggable={false} className="h-[28px] w-[28px] shrink-0 rounded object-cover" />
                         )}
                         {c.track === 'voice' && c.src ? (
-                          <Waveform src={c.src} srcAt={c.srcAt} from={c.mediaStart ?? 0} duration={c.duration} width={Math.max(1, w - 6)} height={rowH - 12} />
+                          <Waveform src={c.src} srcAt={c.srcAt} from={c.mediaStart ?? 0} duration={c.duration} width={Math.max(1, w - 6)} height={rowH - 12} color={wave} />
                         ) : (
                           w > 24 && <span className="truncate">{c.label}</span>
                         )}
