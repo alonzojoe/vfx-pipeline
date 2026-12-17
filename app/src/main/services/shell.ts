@@ -8,11 +8,21 @@ export const q = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`
 
 export function loginShell(cmd: string, opts: SpawnOptions = {}): ChildProcess {
   const sh = process.env.SHELL || '/bin/zsh'
-  const child = spawn(sh, ['-l', '-c', cmd], { ...opts, env: { ...process.env, FORCE_COLOR: '0', ...opts.env } })
+  const child = spawn(sh, ['-l', '-c', cmd], { ...opts, detached: true, env: { ...process.env, FORCE_COLOR: '0', ...opts.env } })
   // decode as a stream: a → or … split over two chunks stays whole
   child.stdout?.setEncoding('utf8')
   child.stderr?.setEncoding('utf8')
   return child
+}
+
+/** Stop a command and everything it started (it leads its own process group); the shell alone would leave them running. */
+export function stopShell(child: ChildProcess): void {
+  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return
+  try {
+    process.kill(-child.pid, 'SIGTERM')
+  } catch {
+    // already gone
+  }
 }
 
 let claude: Promise<boolean> | null = null

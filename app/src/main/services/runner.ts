@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
 import type { RunEvent, RunKind } from '../../shared/types'
-import { loginShell, q } from './shell'
+import { loginShell, q, stopShell } from './shell'
 import { logTopicPick } from './projects'
 import { getFps } from './settings'
 import { notifyRunEnd } from './notify'
@@ -59,5 +59,6 @@ export function startRun(win: BrowserWindow, root: string, kind: RunKind, projec
 }
 
 export function stopRun(runId: string): void {
-  runs.get(runId)?.kill('SIGTERM')
+  const child = runs.get(runId)
+  if (child) stopShell(child)
 }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import type { ChatEvent } from '../../shared/types'
-import { loginShell, q } from './shell'
+import { loginShell, q, stopShell } from './shell'
 import { noteClaudeLine } from './usageStore'
 
 /** A reel made with "+ New reel" has a script.json with no lines yet. */
@@ -157,6 +157,6 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
 }
 
 export function stopChat(): void {
-  child?.kill('SIGTERM')
+  if (child) stopShell(child)
   child = null
 }
