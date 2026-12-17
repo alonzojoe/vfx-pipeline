@@ -85,7 +85,8 @@ export const Preview = memo(function Preview({ project, clock, playing, onTime, 
 
   // a new URL per build reloads the composition once when the project is rebuilt (a timeline move changes only builtAt)
   const composition = project ? `${project.compositionUrl}?v=${project.builtAt}` : ''
-  useEffect(() => setReady(false), [composition])
+  // …and so does coming back from the Rendered video: not ready again until it loads, then it seeks to the playhead
+  useEffect(() => setReady(false), [composition, final])
 
   useEffect(() => {
     const onMsg = (e: MessageEvent): void => {
