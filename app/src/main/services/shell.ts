@@ -11,12 +11,11 @@ export function loginShell(cmd: string, opts: SpawnOptions = {}): ChildProcess {
   return spawn(sh, ['-l', '-c', cmd], { ...opts, env: { ...process.env, FORCE_COLOR: '0', ...opts.env } })
 }
 
-let claudeCache: boolean | null = null
-export function hasClaude(): Promise<boolean> {
-  if (claudeCache !== null) return Promise.resolve(claudeCache)
-  return new Promise((res) => {
+let claude: Promise<boolean> | null = null
+/** Is the Claude Code CLI installed? Checked once per launch; every caller shares the same check. */
+export const hasClaude = (): Promise<boolean> =>
+  (claude ??= new Promise((res) => {
     const p = loginShell('command -v claude >/dev/null 2>&1')
-    p.on('exit', (code) => res((claudeCache = code === 0)))
-    p.on('error', () => res((claudeCache = false)))
-  })
-}
+    p.on('exit', (code) => res(code === 0))
+    p.on('error', () => res(false))
+  }))
