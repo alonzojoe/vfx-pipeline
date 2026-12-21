@@ -1,6 +1,6 @@
 ---
 name: vfx-sound
-description: Sound-designs a vfx reel: a pop when a card comes in, a swish and tap for the arrow, a whoosh between comparisons, a riser into the call, all under the voice, a different sound family each reel, then the loudness at -14 LUFS. The sounds are made by code, so they need no license. Use when a vfx reel has its scenes and needs sound effects, or the user wants a different sound or a louder or quieter mix.
+description: Sound-designs a vfx reel, with a pop when a card comes in, a swish and tap for the arrow, a whoosh between comparisons, a riser into the call, all under the voice, a different sound family each reel, then the loudness at -14 LUFS. The sounds are made by code, so they need no license. Use when a vfx reel has its scenes and needs sound effects, or the user wants a different sound or a louder or quieter mix.
 license: MIT
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: vfx-scenes
-description: Turns a voiced vfx reel into video: two cards per comparison with facts, one arrow that points at the card being explained, the creator's avatar reacting, word-timed captions and the hook on the first frame, rendered at 1080x1920 with HyperFrames. Use when a reel has its voice and needs its picture, or when the user wants to change a card, add drawn art or motion, or render again.
+description: Turns a voiced vfx reel into video, with two cards per comparison and their facts, one arrow that points at the card being explained, the creator's avatar reacting, word-timed captions and the hook on the first frame, rendered at 1080x1920 with HyperFrames. Use when a reel has its voice and needs its picture, or when the user wants to change a card, add drawn art or motion, or render again.
 license: MIT
 ---
 
