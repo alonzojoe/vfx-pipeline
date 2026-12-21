@@ -5,6 +5,7 @@ Skills that teach a coding agent, such as Claude Code, to make short explainer r
 | Skill | What it does |
 | --- | --- |
 | [vfx-reel](vfx-reel/SKILL.md) | Picks two comparisons and writes the script, then hands off to the others |
+| [vfx-voice](vfx-voice/SKILL.md) | Speaks the script, free or with ElevenLabs, and times every word |
 
 ## Install
 
@@ -13,6 +14,8 @@ npx skills add https://github.com/alonzojoe/vfx-pipeline/tree/main/skills
 ```
 
 Or copy the folders into `~/.claude/skills`. Install them all: reel hands over to the others.
+
+On a Mac, the tools they use come from `brew install ffmpeg node whisper-cpp python@3.12`. The free voice downloads its models once, about 500 MB, and the voice skill says how.
 
 ## Try it
 
