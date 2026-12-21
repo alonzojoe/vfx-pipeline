@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks the public skills in skills/ (the Clipfora layout): every skill has a SKILL.md whose name matches its folder,
 // a description, license: MIT and its own LICENSE; relative links resolve; skills/README.md lists every skill.
+// A frontmatter value with ": " outside quotes is caught too: installers skip such a skill without failing.
 //   node scripts/check-skills.mjs [skills-dir]     exit 1 and one line per problem when something is wrong
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -29,6 +30,7 @@ export function problems(dir) {
     const meta = front(readFileSync(f, "utf8"));
     if (meta.name !== name) out.push(`${name}: SKILL.md name is "${meta.name || ""}", not the folder name`);
     if (!meta.description) out.push(`${name}: SKILL.md has no description`);
+    for (const [k, v] of Object.entries(meta)) if (!/^["']/.test(v) && /:\s/.test(v)) out.push(`${name}: SKILL.md ${k} has ": " outside quotes, which breaks its YAML`);
     if (meta.license !== "MIT") out.push(`${name}: SKILL.md doesn't say license: MIT`);
     if (!existsSync(join(dir, name, "LICENSE"))) out.push(`${name}: no LICENSE file`);
     out.push(...brokenLinks(f, `${name}/SKILL.md`));

@@ -57,6 +57,14 @@ try {
   rmSync(join(dir, "LICENSE"));
   assert.deepEqual(problems(dir), ["no LICENSE in the skills folder"]);
 
+  // a ": " inside an unquoted value breaks the YAML, and installers skip the skill without saying why
+  skill("vfx-g", "# G\n", "name: vfx-g\ndescription: Turns a reel into video: two cards. Use when asked.\nlicense: MIT");
+  skill("vfx-h", "# H\n", 'name: vfx-h\ndescription: "Quoted, so a colon: is fine."\nlicense: MIT');
+  put("README.md", "| [vfx-a](vfx-a/SKILL.md) | a |\n| [vfx-b](vfx-b/SKILL.md) | b |\n| [vfx-g](vfx-g/SKILL.md) | g |\n| [vfx-h](vfx-h/SKILL.md) | h |\n");
+  put("LICENSE", "MIT License\n");
+  assert.deepEqual(problems(dir), ['vfx-g: SKILL.md description has ": " outside quotes, which breaks its YAML']);
+  rmSync(join(dir, "vfx-g"), { recursive: true }); rmSync(join(dir, "vfx-h"), { recursive: true });
+
   // no skills folder at all is one plain problem, not a crash
   assert.deepEqual(problems(join(dir, "nope")), [`no skills folder at ${join(dir, "nope")}`]);
 
