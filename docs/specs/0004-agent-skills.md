@@ -64,19 +64,26 @@ use Joe's channel as the worked example. Agents working inside this repo keep us
   then hands off in order: voice → scenes → sound → review. Says what was left out when a skill is missing.
 - **One working folder per reel** that every skill shares: `reels/<reel>/` with `script.json`, `voice/`, `index.html`,
   `assets/`, `out/`, and `work/` for scratch. `reels/TOPICS.md` is the log the originality check reads.
-- **vfx-voice**: ElevenLabs "with timestamps" (paid) or the free path, Kokoro (`kokoro-onnx`) for speech and
-  `whisper-cli` for word timings. A bundled dependency-free script turns either tool's output into one word-timing
-  file `[{word, start, end}]` (seconds). Voice enhancer is a plain ffmpeg chain from `scripts/voice-fx.mjs`'s presets.
-- **vfx-scenes**: the agent writes a HyperFrames composition directly (root `data-composition-id`, clips with
-  `data-start`/`data-duration`/`data-track-index`, unique ids on every media element, one paused GSAP timeline
-  registered on `window.__timelines`) using the vfx layout (cards 200–872, caption ≈908, avatar ≈1080–1550, handle ≈1635,
-  safe zones) and renders with `npx hyperframes render`. No bundled builder; HyperFrames' own skill covers its API.
-- **vfx-sound**: sounds from licensed sources only (CC0 UI sound packs, the creator's own, Openverse CC0/CC BY with
-  credits), placed as `<audio>` clips under the voice (≤ ~2 dB over it at each hit), variants rotated, a different
-  family than the previous reel; then one loudnorm pass to −14 LUFS / −1.5 dBTP.
-- **vfx-review**: ffprobe specs, ebur128 loudness, silencedetect dead air, frame-0 content share, a contact sheet and
-  scene-switch frame steps, then the originality rules (repeated topic, script overlap, hook kind, real examples,
-  creator's line) applied by reading `reels/TOPICS.md` and earlier scripts.
+- **vfx-voice**: every line spoken on its own, by ElevenLabs "with timestamps" (with the lines around it as
+  `previous_text`/`next_text`) or for free by Kokoro (`kokoro-onnx`), timed by `whisper-cli -ml 1 -sow -oj`. The bundled
+  `timing.mjs` turns either tool's timings into `voice/words.json` (lines and words on the reel's clock, the script's
+  own words; shared out by letters when the voice heard other words) and an ffmpeg filter that joins the lines cut at the
+  exact sample (`atrim` + `apad=whole_dur`; the concat demuxer drifted 0.1 s on two lines). Needs ffmpeg 7+
+  (`-/filter_complex`). The enhancer is the `warm`/`clear` chain from `scripts/voice-fx.mjs`.
+- **vfx-scenes** (changed while building): a bundled `scene.mjs` (~250 lines, not the 874-line builder) writes the
+  HyperFrames composition from the script, timings and creator: cover on frame 0 (hook + the first pair on paper cards
+  + avatar), cards, one arrow per explained line, avatar reactions, 1–3 word captions, tip tile, call chip, handle. Hand-
+  writing ~40 timed captions per reel made every agent write such a generator anyway. Per-reel art goes in the card's
+  `art` (SVG), extra motion in `motion.js`; `index.html` is always regenerated. HyperFrames reads only files inside the
+  reel, so used avatar files are copied into `assets/`. `work/cues.json` lists every moment for the sounds.
+- **vfx-sound** (changed while building): the bundled `sound.mjs` makes the kit with ffmpeg's `aevalsrc` (8 cues ×
+  3 pitches, families soft/bright/wood/glass), so the sounds are the creator's own and need no license; a creator's own
+  licensed folder works too. It maps the cues to sounds (variants rotated, 0–20 ms drift, ±7% level, riser into the call)
+  in `sound.json`, which `scene.mjs` adds as `<audio>` clips, and `loud` runs the 2-pass loudnorm to −14 LUFS / −1.5 dBTP.
+- **vfx-review**: the bundled `review.mjs` checks ffprobe specs, ebur128 loudness, silencedetect dead air, frame-0
+  content share (≥ 8%), writes a contact sheet and frames around every switch, and applies the originality rules
+  (repeated topic, script overlap, hook kind, real examples, creator's line) against `reels/TOPICS.md` and earlier
+  scripts; then a checklist for the eyes and the user's ears.
 - **Glossary**: Reel and Topic (`GLOSSARY.md`); the skills use those words.
 - **Out of the skills**: Joe's brand (handle, stickers, colours) appears only as the example.
 
@@ -88,7 +95,9 @@ use Joe's channel as the worked example. Agents working inside this repo keep us
   description or `license: MIT` is missing, its `LICENSE` is missing, a relative link is broken, or the README doesn't
   list it. Self-check test with temporary skill folders. Runs from `ship.sh` whenever `skills/` changes.
 - **Word-timing script**: self-check test with an ElevenLabs alignment and a whisper-cli word output, both giving the
-  same `[{word, start, end}]`.
+  same `[{word, start, end}]`, and a hand-worked three-line timeline.
+- **Added while building** (each a new script): self-checks for `scene.mjs` (cover, card and arrow times, captions,
+  unique ids), `sound.mjs` (placement rules) and `review.mjs` (originality rules; an empty frame 0 fails on a real video).
 - Prior art: `scripts/voice-take.test.mjs`, `scripts/originality.test.mjs` (node assert self-checks), and Clipfora's
   test of its captions script.
 - End to end: an agent with only the five skills installed makes one reel from a topic in a temporary folder with the
@@ -97,7 +106,7 @@ use Joe's channel as the worked example. Agents working inside this repo keep us
 ## Out of Scope
 
 - Publishing (title, caption, cover, posting): `short-video-publish` already does it.
-- A bundled reel builder or a port of `hyperframes/_template/build.mjs`.
+- A port of `hyperframes/_template/build.mjs` (the skills bundle a far smaller builder instead).
 - Changing the app, the pipeline scripts or the existing agents and commands.
 - Long-form versions, Remotion.
 
