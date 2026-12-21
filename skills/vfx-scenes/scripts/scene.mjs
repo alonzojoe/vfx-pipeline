@@ -90,7 +90,7 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
         const s = side(p, focus), tx = L[s] + L.cardW / 2, ty = cardBottom + 14, sx = s === "left" ? 470 : 610, sy = L.avatarTop + 40;
         const d = `M${sx},${sy} Q${tx},${sy} ${tx},${ty}`;
         const head = `M${tx - 26},${ty + 34} L${tx},${ty} L${tx + 26},${ty + 34}`;
-        clip(`arrow-${l.i}`, "arrow", l.start, next(l), `<svg viewBox="0 0 1080 1920"><path class="shaft" pathLength="1" d="${d}"/><path class="tip" d="${head}"/></svg>`);
+        clip(`arrow-${l.i}`, "arrow", l.start, Math.min(next(l), leave - 0.3), `<svg viewBox="0 0 1080 1920"><path class="shaft" pathLength="1" d="${d}"/><path class="tip" d="${head}"/></svg>`);
         tl.push(`tl.fromTo("#arrow-${l.i} .shaft", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.35, ease: "power2.out" }, ${r3(l.start)});`,
           `tl.from("#arrow-${l.i} .tip", { opacity: 0, duration: 0.05 }, ${r3(l.start + 0.33)});`,
           `tl.fromTo("#card-${p}-${focus}", { scale: 1 }, { scale: 1.05, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, ${r3(l.start + 0.35)});`);
