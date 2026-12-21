@@ -4,7 +4,7 @@
 #   ./scripts/ship.sh "fix: arrow lands on card" app/src     # only these paths (new files: name them here)
 # Checks run only for the areas you touched: app/ → typecheck + tests (+ build with SHIP_BUILD=1; title bar →
 # npm run check:titlebar);
-# hyperframes/<p>/ → build.mjs + hyperframes lint. Never adds Claude attribution. Message must be "type: message".
+# hyperframes/<p>/ → build.mjs + hyperframes lint; skills/ → the skills check. Never adds Claude attribution. Message must be "type: message".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MSG="${1:-}"; shift || true
@@ -38,6 +38,11 @@ for p in $(echo "$FILES" | grep -oE '^hyperframes/[^/_][^/]*' | sort -u | cut -d
   git add "hyperframes/$p/index.html" 2>/dev/null || true
   (cd hyperframes && npx --no-install hyperframes lint "$p" 2>&1 | tail -1)
 done
+if echo "$FILES" | grep -qE '^(skills/|scripts/(check-skills|vfx-))'; then
+  echo "▸ skills: names, licenses, links, README, and each skill's self-check"
+  node scripts/check-skills.test.mjs && node scripts/check-skills.mjs
+  for t in scripts/vfx-*.test.mjs; do node "$t" || exit 1; done
+fi
 
 git commit -q -m "$MSG"
 git log --format='✓ %h %s' -1
