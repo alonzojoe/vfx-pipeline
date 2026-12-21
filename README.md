@@ -177,6 +177,13 @@ Voices: all 28 English Kokoro voices — US men (Michael is the default), UK men
 ./scripts/compress.sh in.mp4 small.mp4
 ```
 
+## Skills for any coding agent
+
+`skills/` holds five MIT-licensed skills that teach an agent such as Claude Code to make these reels on any computer,
+without this repository: script, voice (free or ElevenLabs), scenes, sound and review. Install them with
+`npx skills add https://github.com/alonzojoe/vfx-pipeline/tree/main/skills`; see [skills/README.md](skills/README.md).
+`node scripts/check-skills.mjs` checks them, and `ship.sh` runs it when they change.
+
 ## Why each piece is here
 
 | Tool | Role | Why you need it |
