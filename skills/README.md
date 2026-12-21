@@ -8,6 +8,7 @@ Skills that teach a coding agent, such as Claude Code, to make short explainer r
 | [vfx-voice](vfx-voice/SKILL.md) | Speaks the script, free or with ElevenLabs, and times every word |
 | [vfx-scenes](vfx-scenes/SKILL.md) | Builds the cards, arrow, avatar, captions and hook, and renders 1080x1920 |
 | [vfx-sound](vfx-sound/SKILL.md) | Adds sound effects made by code under the voice, and sets the loudness to -14 LUFS |
+| [vfx-review](vfx-review/SKILL.md) | Checks the export, every frame and the originality rules before posting |
 
 ## Install
 
