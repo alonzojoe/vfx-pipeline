@@ -47,6 +47,15 @@ Reels are 1080x1920 (9:16) by default.
   the auto CTA keeps the line the voice says (a newer TOPICS.md row can't change it).
 - FFmpeg helpers: `probe, trim, to-reel, concat, add-music, extract-audio, compress` in `scripts/`.
 
+## Public skills (`skills/`, MIT)
+- Five standalone skills (`vfx-reel` leads → `vfx-voice` → `vfx-scenes` → `vfx-sound` → `vfx-review`) that make these
+  reels on any computer with free tools, outside this repo. They are generic (creator's handle/colours in
+  `reels/creator.json`); Joe's channel is only their example. Spec: `docs/specs/0004-agent-skills.md`.
+- Every skill: `SKILL.md` (`name` = folder, `description`, `license: MIT`; no `": "` outside quotes in frontmatter, or
+  installers skip it) + its own `LICENSE`, listed in `skills/README.md`. `node scripts/check-skills.mjs` checks it all;
+  bundled scripts have self-checks in `scripts/vfx-*.test.mjs`.
+- Inside this repo, keep using the pipeline above and `.claude/agents`; change a skill only to change what it teaches.
+
 ## Rules
 - HyperFrames: every `<video>/<audio>/<img>` needs a unique `id` (otherwise silent/skipped); GSAP timeline `paused: true`, registered on `window.__timelines`; deterministic only.
 - Remotion: animate from `useCurrentFrame()`; GSAP timelines are paused and seeked to `frame / fps` in `useLayoutEffect`.
