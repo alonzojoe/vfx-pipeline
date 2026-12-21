@@ -6,5 +6,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] The word-timing script turns an ElevenLabs alignment and a whisper-cli output into the same word list (tested)
-- [ ] A three-line script makes a voice file and timings that line up with it
+- [x] The word-timing script turns an ElevenLabs alignment and a whisper-cli output into the same word list (tested)
+- [x] A three-line script makes a voice file and timings that line up with it

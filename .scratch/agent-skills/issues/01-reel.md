@@ -6,6 +6,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] The skills check passes, and fails on a skill with a wrong name, no license or a broken link
-- [ ] `npx skills add` installs vfx-reel into a temporary folder
-- [ ] vfx-reel's script for a sample topic follows the format and has a real example per comparison
+- [x] The skills check passes, and fails on a skill with a wrong name, no license or a broken link
+- [x] `npx skills add` installs vfx-reel into a temporary folder
+- [x] vfx-reel's script for a sample topic follows the format and has a real example per comparison

@@ -43,7 +43,7 @@ Open `contact.jpg`, one frame a second, and `switches.jpg`, frames around every 
 - [ ] Every card, arrow and fact appears as the voice says it.
 - [ ] The arrow lands on the card the line is about, and there is only one.
 - [ ] No text sits on other text; no caption is cut off or wraps.
-- [ ] Nothing important in the top 200 px, the bottom 350 px or the right 120 px, where the apps put their buttons.
+- [ ] Nothing important where the apps draw over the video: the top 200 px, below y 1720 (caption and username), or the right 120 px from y 1000 down (like, comment and share). The built layout keeps clear of all three, with the handle as low as it goes at y 1635 to 1719, so anything there was moved by hand.
 - [ ] Never an empty frame at a switch: the avatar, a card or a caption is always on screen.
 - [ ] Nothing hangs around after its moment; the last frame is a still end pose.
 

@@ -34,6 +34,9 @@ assert.deepEqual(clip("hook"), { start: 0, end: 1 });
 assert.equal(clip("avatar-0").start, 0);
 assert.deepEqual(clip("handle"), { start: 0, end: 8 });
 assert.match(html, /<span style="color:#ff4d2e">poison<\/span>/);
+// the cover shows a card's drawn art when it has one, its symbol otherwise
+const withArt = scene({ script: { ...script, cards: { ...script.cards, venom: { ...script.cards.venom, art: "<svg id='snake-art'></svg>" } } }, words, creator });
+assert.match(withArt.html.match(/<div id="hook"[\s\S]*?<\/div><\/div>/)[0], /snake-art[\s\S]*🐸/);
 
 // a card comes in on the line that names it and stays until the comparison is over
 assert.deepEqual(clip("card-0-venom"), { start: 1, end: 5 });
@@ -41,6 +44,15 @@ assert.deepEqual(clip("card-0-poison"), { start: 2, end: 5 });
 // a fact said later shows an orange "?" until its line; the arrow and the pointing avatar go to the card explained
 assert.match(html, /id="card-0-poison-v0" class="fv" style="opacity:0">≈ 1 mg<\/span><span id="card-0-poison-q0" class="fq">\?<\/span>/);
 assert.doesNotMatch(html, /card-0-venom-q0/);
+// …even when the line names the fact without pointing at its card
+const noFocus = scene({ script: { ...script, lines: script.lines.map((l) => (l.fact ? { ...l, focus: undefined } : l)) }, words, creator });
+assert.match(noFocus.html, /id="card-0-poison-q0" class="fq">\?</);
+assert.ok(noFocus.cues.some((c) => c.kind === "fact"));
+// a fact both cards list waits only on the card the line points at
+const shared = scene({ script: { ...script, lines: script.lines.map((l) => (l.fact ? { ...l, fact: "Gets in by", focus: "poison" } : l)),
+  cards: { ...script.cards, poison: { ...script.cards.poison, facts: [["Gets in by", "touch"]] } } }, words, creator });
+assert.match(shared.html, /card-0-poison-q0/);
+assert.doesNotMatch(shared.html, /card-0-venom-q0/);
 assert.deepEqual(clip("arrow-4"), { start: 4, end: 4.7 });   // gone as its cards fly out
 assert.match(html, /id="avatar-4" class="clip avatar" src="assets\/avatar\/point-right.png"/);
 assert.deepEqual(avatars.sort(), ["point-right.png", "smile.png", "thinking.png"]);

@@ -6,5 +6,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] The reel passes vfx-review
-- [ ] The root README and CLAUDE.md say where the skills are and how to install them
+- [x] The reel passes vfx-review
+- [x] The root README and CLAUDE.md say where the skills are and how to install them

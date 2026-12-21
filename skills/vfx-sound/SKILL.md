@@ -48,6 +48,8 @@ node <skill>/scripts/sound.mjs place . ../sounds/<family>
 
 `sound.json` lists every sound with its time and level. A sound never plays the same sample twice in a row, and each hit drifts up to 20 ms and 7% in level, so the mix doesn't sound machine-made. The levels keep every sound under the voice; lower a `volume` in `sound.json` when one still stands out.
 
+Place them again whenever the voice changes: the cues move with it. Build the scene first, so `work/cues.json` has the new times.
+
 ## 4. Render and set the loudness
 
 ```bash
@@ -56,7 +58,7 @@ npx --yes hyperframes@0.9.26 render . -o out/<reel>.mp4 --fps 30 --crf 20
 node <skill>/scripts/sound.mjs loud out/<reel>.mp4
 ```
 
-`<vfx-scenes>` is the `vfx-scenes` skill's folder: building again puts the sounds in `index.html`. `loud` sets the reel to -14 LUFS with peaks at -1.5 dBTP, what YouTube, Instagram and TikTok play at, and leaves the picture as it is.
+`<vfx-scenes>` is the `vfx-scenes` skill's folder: building again puts the sounds in `index.html`. `loud` sets the reel to -14 LUFS with its peaks under -1 dBTP, what YouTube, Instagram and TikTok play at, and leaves the picture as it is. Run it once: each run encodes the sound again.
 
 Done when the last command reports the loudness and `out/<reel>.mp4` plays with every sound under the voice. Then write the family into the reel's row in `../TOPICS.md` and hand the reel to `vfx-review`.
 

@@ -42,7 +42,8 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
     const head = esc(hook).replace(/\*([^*]+)\*/g, `<span style="color:${c.accent}">$1</span>`);
     const [a, b] = pairs[0] || [];
     // each symbol on a small paper card in its card's colour, so the cover reads at a glance
-    const sym = (k) => `<span style="border-top:18px solid ${esc(script.cards?.[k]?.color || c.accent)}">${esc(script.cards?.[k]?.big ?? "")}</span>`;
+    const sym = (k) => { const card = script.cards?.[k] || {};
+      return `<span style="border-top:56px solid ${esc(card.color || c.accent)}">${card.art || esc(card.big ?? "")}</span>`; };
     clip("hook", "hook", 0, firstShow.start, `<h1>${head}</h1>${a ? `<div class="hook-vs">${sym(a)}<b>?</b>${sym(b)}</div>` : ""}`);
     tl.push(`tl.to("#hook .hook-vs b", { y: -18, rotation: 8, duration: 0.5, yoyo: true, repeat: ${Math.max(1, Math.floor(firstShow.start / 0.5))}, ease: "sine.inOut" }, 0);`);
   }
@@ -56,7 +57,8 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
       const card = script.cards?.[key] || { label: key };
       const at = (own.find((l) => l.show === key) ?? own[0]).start;
       const s = side(p, key), id = `card-${p}-${key}`;
-      const revealed = new Map(own.filter((l) => l.fact && l.focus === key).map((l) => [l.fact, l]));
+      const labels = (card.facts || []).map(([label]) => label);   // a fact belongs to the card that lists it
+      const revealed = new Map(own.filter((l) => labels.includes(l.fact) && (!l.focus || l.focus === key)).map((l) => [l.fact, l]));
       const facts = (card.facts || []).map(([label, value], n) => {
         const later = revealed.has(label);
         return `<div class="fact"><span class="fl">${esc(label)}</span><span class="fval"><span id="${id}-v${n}" class="fv"${later ? ' style="opacity:0"' : ""}>${esc(value)}</span>${later ? `<span id="${id}-q${n}" class="fq">?</span>` : ""}</span></div>`;
@@ -88,7 +90,9 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
       tl.push(`tl.to(${ids[0]}, { opacity: ${focus && focus !== a ? 0.45 : 1}, duration: 0.2 }, ${r3(l.start)});`,
         `tl.to(${ids[1]}, { opacity: ${focus && focus !== b ? 0.45 : 1}, duration: 0.2 }, ${r3(l.start)});`);
       if (focus) {
-        const s = side(p, focus), tx = L[s] + L.cardW / 2, ty = cardBottom + 14, sx = s === "left" ? 470 : 610, sy = L.avatarTop + 40;
+        // lands near the card's outer side and rises outside the centred captions (≤ 16 letters ≈ x 220–860)
+        const s = side(p, focus), tx = s === "left" ? L.left + 110 : L.right + L.cardW - 110, ty = cardBottom + 14,
+          sx = s === "left" ? 400 : 680, sy = L.avatarTop + 60;
         const d = `M${sx},${sy} Q${tx},${sy} ${tx},${ty}`;
         const head = `M${tx - 26},${ty + 34} L${tx},${ty} L${tx + 26},${ty + 34}`;
         clip(`arrow-${l.i}`, "arrow", l.start, Math.min(next(l), leave - 0.3), `<svg viewBox="0 0 1080 1920"><path class="shaft" pathLength="1" d="${d}"/><path class="tip" d="${head}"/></svg>`);
@@ -168,6 +172,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: ${c.pa
 .hook { left: 60px; top: 220px; width: 960px; text-align: center; z-index: 5; }
 .hook h1 { font: 400 118px/1.05 "${c.font}"; }
 .hook-vs { display: flex; justify-content: center; align-items: center; gap: 36px; margin-top: 50px; font-size: 190px; line-height: 1; }
+.hook-vs span svg { width: 270px; height: 167px; }
 .hook-vs span { width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; background: #fff; border: 5px solid ${c.ink}; border-radius: 30px; box-shadow: 10px 10px 0 ${c.ink}; }
 .hook-vs b { font: 400 200px "${c.font}"; color: ${c.accent}; }
 .card-wrap { top: ${L.cardTop}px; width: ${L.cardW}px; z-index: 4; }

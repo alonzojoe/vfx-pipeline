@@ -58,11 +58,11 @@ Open with a **hook** that is a different kind than the previous reel's: a questi
 Write the way people talk:
 
 - one idea per line, 5 to 14 words, with contractions and "you";
-- numbers and units as they're said: "74 miles an hour", not "74 mph";
+- numbers in digits and units as they're said: "74 miles an hour", not "74 mph" or "seventy-four miles an hour". The review counts digits to find each comparison's example;
 - no "/", "&", "e.g.", brackets or emoji in a spoken line; the card can show the short form;
 - pauses only after the question, at the switch between comparisons, and before the call.
 
-Aim for 25 to 40 seconds: about 70 to 100 words.
+Aim for 30 to 40 seconds: about 90 to 110 words. The spine alone takes about 60, so every other word has to earn its place.
 
 ## 4. script.json
 
@@ -96,7 +96,29 @@ Aim for 25 to 40 seconds: about 70 to 100 words.
 
 Done when every comparison has a line with a number in it, every number on a card matches the line that says it, and the creator's line is theirs or marked `draft`.
 
-## 5. Make it
+## 5. Log it
+
+Before handing off, add the reel's row to `reels/TOPICS.md`, creating the table when it's new. `vfx-sound` fills in `Sounds`; leave it `-` until then.
+
+```markdown
+| Date | Reel | Topic | Hook | Call | Colours | Sounds |
+|---|---|---|---|---|---|---|
+| 2026-12-21 | venom-poison-lava-magma | Venom vs Poison + Lava vs Magma | myth | follow | blue, green, red, ink | glass |
+```
+
+`Hook` is its kind, which the review compares with the previous row:
+
+| Kind | The first line |
+|---|---|
+| `this-is` | starts "This is …" |
+| `myth` | busts a belief: "Snakes aren't poisonous!", "Most people get this wrong" |
+| `question` | ends in "?" |
+| `number` | leads with a surprising number |
+| `statement` | anything else |
+
+`Sounds` is the family `vfx-sound` used.
+
+## 6. Make it
 
 Run the next skills from inside `reels/<reel>/`, in this order:
 
@@ -105,20 +127,20 @@ Run the next skills from inside `reels/<reel>/`, in this order:
 3. `vfx-sound` adds sound effects under the voice and sets the loudness.
 4. `vfx-review` checks every frame and the originality rules before the user posts it.
 
-When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/vfx-pipeline`.
+When one of these is not installed, say what was left out and that it comes from `npx skills add https://github.com/alonzojoe/vfx-pipeline/tree/main/skills`.
 
-## 6. Log it
+## 7. Change a finished reel
 
-Add a row to `reels/TOPICS.md`, creating the table when it's new:
+Run only what the change touches, in this order. `scene` is `vfx-scenes`' `scene.mjs`; `place`, `render` and `loud` are `vfx-sound` steps 3 and 4.
 
-```markdown
-| Date | Reel | Topic | Hook | Call | Colours | Sounds |
-|---|---|---|---|---|---|---|
-| 2026-12-21 | venom-poison-lava-magma | Venom vs Poison + Lava vs Magma | number | follow | blue, green, red, ink | glass |
-```
+| What changed | Run again |
+|---|---|
+| A line's words | `vfx-voice` for that line, then scene, place, scene, render, loud, review |
+| A card, colour, art or `motion.js` | scene, render, loud, review |
+| The sounds | place (or edit `sound.json`), scene, render, loud, review |
 
-`Hook` is its kind (question, number, myth, this-is, statement); `Sounds` is the family `vfx-sound` used.
+A voice change moves every moment after it, so the sounds are placed again; the other changes keep the timing.
 
-## 7. Report
+## 8. Report
 
 The finished file, its length, the two comparisons and their examples, and what the user should check: a number to verify, a drafted creator line to replace.

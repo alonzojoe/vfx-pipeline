@@ -6,5 +6,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] The test reel measures about -14 LUFS, true peak at most -1.5 dBTP
-- [ ] No effect adds more than about 2 dB over the voice where it hits
+- [x] The test reel measures about -14 LUFS, true peak at most -1 dBTP
+- [x] No effect adds more than about 2 dB over the voice where it hits

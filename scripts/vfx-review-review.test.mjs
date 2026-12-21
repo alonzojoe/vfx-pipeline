@@ -12,7 +12,7 @@ const venom = reel([["venom", "poison"], ["lava", "magma"]], [
   { text: "This is venom.", pair: 0, show: "venom" }, { text: "This is poison.", pair: 0, show: "poison" },
   { text: "What's the difference?", pair: 0, question: true },
   { text: "Venom gets in when something bites you.", pair: 0, focus: "venom" },
-  { text: "One dart frog carries about one milligram.", pair: 0, focus: "poison" },
+  { text: "One dart frog carries about 1 milligram.", pair: 0, focus: "poison" },
   { text: "This is lava.", pair: 1, show: "lava" }, { text: "This is magma.", pair: 1, show: "magma" },
   { text: "How are they different?", pair: 1, question: true },
   { text: "Lava is about 1,100 degrees.", pair: 1, focus: "lava" },
@@ -44,6 +44,11 @@ const thin = reel([["a", "b"]], [
 r = originality("thin", thin, {}, []);
 assert.deepEqual(level(r, "educational"), ["fail"]);
 assert.deepEqual(level(r, "perspective"), ["fail"]);
+// "one" or "half" in passing isn't an example: the number has to be one ("This one bites" fails, "2,000 times" passes)
+const words = (text) => ({ ...thin, lines: thin.lines.map((l) => (l.focus ? { ...l, text } : l)) });
+assert.deepEqual(level(originality("thin", words("This one bites, and that one is half as bad."), {}, []), "educational"), ["fail"]);
+assert.deepEqual(level(originality("thin", words("A is about 2,000 times older."), {}, []), "educational"), ["ok"]);
+assert.deepEqual(level(originality("thin", words("A is a million years older."), {}, []), "educational"), ["ok"]);
 assert.deepEqual(level(r, "question"), ["warn"]);
 assert.deepEqual(level(r, "slideshow"), ["warn"]);
 r = originality("thin", { ...thin, lines: [...thin.lines, { text: "My take: B wins.", creator: true, draft: true }] }, {}, []);
@@ -52,6 +57,15 @@ assert.deepEqual(level(r, "perspective"), ["warn"]);
 // the same kind of hook as the previous reel is a warning (the previous row opened with a question too)
 r = originality("venom-poison", { ...venom, lines: [{ text: "Venom or poison?" }, ...venom.lines.slice(1)] }, {}, rows);
 assert.deepEqual(level(r, "storyline"), ["warn"]);
+// "X aren't Y!" busts a myth; the kind the reel logged in TOPICS.md wins over the guess from its words
+const myth = { ...venom, lines: [{ text: "Shooting stars aren't stars!" }, ...venom.lines.slice(1)] };
+const prevMyth = [{ reel: "earlier", topic: "Rain vs Snow", hook: "myth" }];
+assert.match(originality("x", myth, {}, prevMyth).results.find((o) => o.rule === "storyline").msg, /the hook is a myth/);
+r = originality("x", myth, {}, [...prevMyth, { reel: "x", topic: "Venom vs Poison + Lava vs Magma", hook: "number" }]);
+assert.deepEqual(level(r, "storyline"), ["ok"]);
+// every rule is shown, passing or not, so none looks missing
+assert.deepEqual([...new Set(originality("venom-poison", venom, {}, rows).results.map((o) => o.rule))].sort(),
+  ["educational", "perspective", "question", "repetitive", "slideshow", "storyline", "template"]);
 
 // the command: an empty first frame fails the review; one with the hook on it passes that row
 const dir = mkdtempSync(join(tmpdir(), "vfx-review-"));
