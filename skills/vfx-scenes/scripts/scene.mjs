@@ -41,8 +41,9 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
   if (script.hook !== false) {
     const head = esc(hook).replace(/\*([^*]+)\*/g, `<span style="color:${c.accent}">$1</span>`);
     const [a, b] = pairs[0] || [];
-    const sym = (k) => esc(script.cards?.[k]?.big ?? "");
-    clip("hook", "hook", 0, firstShow.start, `<h1>${head}</h1>${a ? `<div class="hook-vs"><span>${sym(a)}</span><b>?</b><span>${sym(b)}</span></div>` : ""}`);
+    // each symbol on a small paper card in its card's colour, so the cover reads at a glance
+    const sym = (k) => `<span style="border-top:18px solid ${esc(script.cards?.[k]?.color || c.accent)}">${esc(script.cards?.[k]?.big ?? "")}</span>`;
+    clip("hook", "hook", 0, firstShow.start, `<h1>${head}</h1>${a ? `<div class="hook-vs">${sym(a)}<b>?</b>${sym(b)}</div>` : ""}`);
     tl.push(`tl.to("#hook .hook-vs b", { y: -18, rotation: 8, duration: 0.5, yoyo: true, repeat: ${Math.max(1, Math.floor(firstShow.start / 0.5))}, ease: "sine.inOut" }, 0);`);
   }
 
@@ -166,7 +167,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: ${c.pa
 .clip { position: absolute; }
 .hook { left: 60px; top: 220px; width: 960px; text-align: center; z-index: 5; }
 .hook h1 { font: 400 118px/1.05 "${c.font}"; }
-.hook-vs { display: flex; justify-content: center; align-items: center; gap: 40px; margin-top: 50px; font-size: 230px; line-height: 1; }
+.hook-vs { display: flex; justify-content: center; align-items: center; gap: 36px; margin-top: 50px; font-size: 190px; line-height: 1; }
+.hook-vs span { width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; background: #fff; border: 5px solid ${c.ink}; border-radius: 30px; box-shadow: 10px 10px 0 ${c.ink}; }
 .hook-vs b { font: 400 200px "${c.font}"; color: ${c.accent}; }
 .card-wrap { top: ${L.cardTop}px; width: ${L.cardW}px; z-index: 4; }
 .label { height: ${L.labelH}px; padding-bottom: 16px; display: flex; align-items: flex-end; justify-content: center; font: 400 74px "${c.font}"; }
