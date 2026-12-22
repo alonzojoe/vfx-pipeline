@@ -50,7 +50,10 @@ from kokoro_onnx import Kokoro
 models = os.path.expanduser("~/.cache/kokoro")
 k = Kokoro(f"{models}/kokoro-v1.0.onnx", f"{models}/voices-v1.0.bin")
 voice = "am_michael"
+only = {int(n) for n in os.environ.get("LINES", "").split(",") if n}   # LINES=3,7 speaks only those lines again
 for i, line in enumerate(json.load(open("script.json"))["lines"], 1):
+    if only and i not in only:
+        continue
     speed = 1.08 * (1.25 if len(line["text"].split()) <= 5 else 1)   # short lines alone sound slow otherwise
     audio, rate = k.create(line["text"], voice=voice, speed=speed, lang="en-gb" if voice[0] == "b" else "en-us")
     sound = np.nonzero(np.abs(audio) > 0.01)[0]                     # Kokoro's silence at both ends, trimmed
@@ -73,7 +76,9 @@ const fs = require("node:fs");
 const voice = "TX3LPaxmHKxFdv7VOQHJ";   // Liam; any voice id from the user's ElevenLabs account
 const lines = JSON.parse(fs.readFileSync("script.json", "utf8")).lines.map((l) => l.text);
 (async () => {
+  const only = (process.env.LINES || "").split(",").filter(Boolean).map(Number);   // LINES=3,7: only those again
   for (const [i, text] of lines.entries()) {
+    if (only.length && !only.includes(i + 1)) continue;
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/with-timestamps`, {
       method: "POST",
       headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY, "content-type": "application/json" },
@@ -100,6 +105,7 @@ ffmpeg -loglevel error -y -/filter_complex work/voice.filter -map "[voice]" work
 
 `timing.mjs` writes `voice/words.json`, every line and word on the reel's clock, and `work/voice.filter`, which cuts each line from just before its first word to just after its last. Between lines it leaves 0.12 s, or the line's `pause`. When a line has no words, it names that line: speak it again.
 
+It also prints `listen to line N` wherever the words the voice was heard saying differ from the script. A number read out ("one hundred" for "100") is fine; a name heard as something else ("How his comment" for "Halley's Comet") may be said wrong. Ask the user to listen to those lines.
 
 ## 5. Enhance
 
@@ -123,4 +129,4 @@ ffprobe -v error -show_entries format=duration -of csv=p=0 voice/voice.wav
 
 ## 6. Report
 
-The voice used, the length, and any line that sounds off: a word said strangely, or a number read the wrong way. Change only that line's text in `script.json` and speak that line again; the others stay.
+The voice used, the length, and the lines to listen to. To fix one, change only that line's text in `script.json` (spell a name the way it sounds), speak just that line again with `LINES=<n>` before the speak command, then run steps 3 to 5 again; the other lines stay as they are.
