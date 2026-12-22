@@ -43,6 +43,8 @@ assert.deepEqual(got.lines, [
   { text: "About 100 milligrams!", start: 2.33, end: 3.58, words: [w("About", 2.33, 2.677), w("100", 2.677, 2.886), w("milligrams!", 2.886, 3.58)] },
 ]);
 assert.equal(got.duration, 3.66);
+// lines where the voice's words differ from the script are named, to listen to (a name said wrong, a number read out)
+assert.deepEqual(got.heard, [{ line: 3, script: "About 100 milligrams!", heard: "About one hundred milligrams." }]);
 // cut at the exact sample and padded to the exact length, so a file that ends early never shifts the lines after it
 assert.equal(got.filter, `amovie=work/line-01.wav,aresample=44100,atrim=0.05:0.88,asetpts=PTS-STARTPTS,apad=whole_dur=0.95[l1];
 amovie=work/line-02.mp3,aresample=44100,atrim=0.15:1.18,asetpts=PTS-STARTPTS,apad=whole_dur=1.33[l2];
@@ -60,8 +62,14 @@ try {
   writeFileSync(join(reel, "script.json"), JSON.stringify({ lines: [{ text: "A rattlesnake can" }] }));
   writeFileSync(join(reel, "work", "line-01.json"), JSON.stringify(eleven));
   writeFileSync(join(reel, "work", "line-01.mp3"), "");
-  const out = execFileSync("node", [new URL("../skills/vfx-voice/scripts/timing.mjs", import.meta.url).pathname, reel], { encoding: "utf8" });
+  let out = execFileSync("node", [new URL("../skills/vfx-voice/scripts/timing.mjs", import.meta.url).pathname, reel], { encoding: "utf8" });
   assert.match(out, /1 line, 1.2 s/);
+  assert.doesNotMatch(out, /listen/);
+  writeFileSync(join(reel, "script.json"), JSON.stringify({ lines: [{ text: "A rattlesnake can't" }] }));
+  out = execFileSync("node", [new URL("../skills/vfx-voice/scripts/timing.mjs", import.meta.url).pathname, reel], { encoding: "utf8" });
+  assert.match(out, /listen to line 1: the script says "A rattlesnake can't", the voice said "A rattlesnake can"/);
+  writeFileSync(join(reel, "script.json"), JSON.stringify({ lines: [{ text: "A rattlesnake can" }] }));
+  execFileSync("node", [new URL("../skills/vfx-voice/scripts/timing.mjs", import.meta.url).pathname, reel], { encoding: "utf8" });
   const words = JSON.parse(readFileSync(join(reel, "voice", "words.json"), "utf8"));
   assert.deepEqual(words.lines[0].words.map((x) => x.word), ["A", "rattlesnake", "can"]);
   assert.match(readFileSync(join(reel, "work", "voice.filter"), "utf8"), /^amovie=work\/line-01.mp3,/);

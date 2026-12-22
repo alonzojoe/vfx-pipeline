@@ -37,7 +37,8 @@ const letters = (w) => w.replace(/[^\p{L}\p{N}]/gu, "").length || 1;
  *  the length, and an ffmpeg filter that cuts each line at the exact sample and pads it to its exact length. */
 export function assemble(script, voices) {
   let at = 0;
-  const lines = [], parts = [];
+  const lines = [], parts = [], heard = [];
+  const plain = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
   script.lines.forEach((line, i) => {
     const v = voices[i], nn = String(i + 1).padStart(2, "0");
     if (!v?.words?.length) throw new Error(`line ${i + 1} has no spoken words in its voice file: "${line.text}"`);
@@ -46,6 +47,8 @@ export function assemble(script, voices) {
     const from = Math.max(0, r3(first - LEAD)), to = r3(Math.min(last + TAIL, v.duration ?? Infinity));
     const shift = at - from;
     const said = line.text.split(/\s+/).filter(Boolean);
+    const voice = v.words.map((w) => w.word).join(" ");
+    if (plain(voice) !== plain(line.text)) heard.push({ line: i + 1, script: line.text, heard: voice });
     let words;
     if (said.length === v.words.length) words = said.map((word, k) => ({ word, start: r3(Math.min(v.words[k].start, last) + shift), end: r3(Math.min(v.words[k].end, last) + shift) }));
     else {
@@ -64,7 +67,7 @@ export function assemble(script, voices) {
   });
   const all = script.lines.map((_, i) => `[l${i + 1}]`).join("");
   parts.push(`${all}concat=n=${script.lines.length}:v=0:a=1,aformat=sample_fmts=s16:channel_layouts=mono[voice]`);
-  return { duration: at, lines, filter: parts.join("\n") + "\n" };
+  return { duration: at, lines, filter: parts.join("\n") + "\n", heard };
 }
 
 /** Length in seconds of a PCM .wav file, from its header (ffmpeg may put a LIST chunk before the data). */
@@ -91,10 +94,12 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       const duration = file.endsWith(".wav") ? wavSeconds(join(reel, file)) : undefined;   // ElevenLabs' own timings are exact
       return { words: wordsOf(JSON.parse(readFileSync(join(reel, `${name}.json`), "utf8"))), file, duration };
     });
-    const { duration, lines, filter } = assemble(script, voices);
+    const { duration, lines, filter, heard } = assemble(script, voices);
     mkdirSync(join(reel, "voice"), { recursive: true });
     writeFileSync(join(reel, "voice", "words.json"), JSON.stringify({ duration, lines }, null, 1));
     writeFileSync(join(reel, "work", "voice.filter"), filter);
     console.log(`voice/words.json: ${lines.length} line${lines.length === 1 ? "" : "s"}, ${duration.toFixed(1)} s`);
+    // the voice's words come from listening to it: where they differ, a name or number may be said wrong
+    for (const h of heard) console.log(`listen to line ${h.line}: the script says "${h.script}", the voice said "${h.heard}"`);
   } catch (e) { console.error(`timing: ${e.message}`); process.exit(1); }
 }
