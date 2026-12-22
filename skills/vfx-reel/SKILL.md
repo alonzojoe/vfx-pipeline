@@ -62,7 +62,7 @@ Write the way people talk:
 - no "/", "&", "e.g.", brackets or emoji in a spoken line; the card can show the short form;
 - pauses only after the question, at the switch between comparisons, and before the call.
 
-Aim for 25 to 40 seconds: about 70 to 100 words.
+Aim for 30 to 40 seconds: about 90 to 110 words. The spine alone takes about 60, so every other word has to earn its place.
 
 ## 4. script.json
 
