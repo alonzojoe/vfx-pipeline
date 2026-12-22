@@ -6,5 +6,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] It flags an empty frame 0
-- [ ] It flags a topic that was already logged
+- [x] It flags an empty frame 0
+- [x] It flags a topic that was already logged

@@ -6,5 +6,5 @@
 
 **Status:** ready-for-agent
 
-- [ ] A short test reel renders at 1080x1920
-- [ ] Frame 0 shows the hook; captions land on the spoken words
+- [x] A short test reel renders at 1080x1920
+- [x] Frame 0 shows the hook; captions land on the spoken words
