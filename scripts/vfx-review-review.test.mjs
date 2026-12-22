@@ -52,6 +52,12 @@ assert.deepEqual(level(r, "perspective"), ["warn"]);
 // the same kind of hook as the previous reel is a warning (the previous row opened with a question too)
 r = originality("venom-poison", { ...venom, lines: [{ text: "Venom or poison?" }, ...venom.lines.slice(1)] }, {}, rows);
 assert.deepEqual(level(r, "storyline"), ["warn"]);
+// "X aren't Y!" busts a myth; the kind the reel logged in TOPICS.md wins over the guess from its words
+const myth = { ...venom, lines: [{ text: "Shooting stars aren't stars!" }, ...venom.lines.slice(1)] };
+const prevMyth = [{ reel: "earlier", topic: "Rain vs Snow", hook: "myth" }];
+assert.match(originality("x", myth, {}, prevMyth).results.find((o) => o.rule === "storyline").msg, /the hook is a myth/);
+r = originality("x", myth, {}, [...prevMyth, { reel: "x", topic: "Venom vs Poison + Lava vs Magma", hook: "number" }]);
+assert.deepEqual(level(r, "storyline"), ["ok"]);
 
 // the command: an empty first frame fails the review; one with the hook on it passes that row
 const dir = mkdtempSync(join(tmpdir(), "vfx-review-"));

@@ -22,7 +22,7 @@ const shingles = (lines) => { const o = new Set(); for (const l of lines) { cons
 const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n); };
 const hookKind = (s) => {
   const t = norm(s.lines[0]?.text), raw = String(s.lines[0]?.text || "").trim();
-  return /^this is\b/.test(t) ? "this-is" : /most people|everyone|wrong|myth/.test(t) ? "myth" : raw.endsWith("?") ? "question" : NUMBER.test(raw) ? "number" : "statement";
+  return /^this is\b/.test(t) ? "this-is" : /most people|everyone|wrong|myth|\b(aren't|isn't|is not|are not)\b/.test(t) ? "myth" : raw.endsWith("?") ? "question" : NUMBER.test(raw) ? "number" : "statement";
 };
 const pairsOf = (s) => (s.pairs || []).map((p) => (Array.isArray(p) ? p : [p.left, p.right])).map(([a, b]) => [s.cards?.[a]?.label || a, s.cards?.[b]?.label || b]);
 
@@ -49,7 +49,7 @@ export function originality(name, script, others, rows) {
   else add("ok", "template", `the script is its own${close ? ` (closest: ${close.n}, ${Math.round(close.sim * 100)}%)` : ""}`);
 
   // 3. a different opener than the previous reel
-  const kind = hookKind(script);
+  const kind = rows.find((r) => r.reel === name)?.hook || hookKind(script);   // the kind the reel logged wins
   if (prevRow?.hook && prevRow.hook === kind) add("warn", "storyline", `the hook is a ${kind}, like ${prevRow.reel}'s: open another way`);
   else add("ok", "storyline", `the hook is a ${kind}${prevRow ? `, ${prevRow.reel} opened with a ${prevRow.hook || "?"}` : ""}`);
 
