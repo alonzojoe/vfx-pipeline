@@ -3,7 +3,7 @@
 // a description, license: MIT and its own LICENSE; relative links resolve; skills/README.md lists every skill.
 // A frontmatter value with ": " outside quotes is caught too: installers skip such a skill without failing.
 //   node scripts/check-skills.mjs [skills-dir]     exit 1 and one line per problem when something is wrong
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,7 +46,7 @@ export function problems(dir) {
   return out;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = resolve(process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), "..", "skills"));
   const p = problems(dir);
   for (const line of p) console.log(`✗ ${line}`);
