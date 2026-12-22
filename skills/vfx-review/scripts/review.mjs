@@ -122,7 +122,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   sheet("contact.jpg", ["-vf", `fps=1,scale=270:-1,tile=${cols}x${rowsN}:padding=6:color=black`]);
   const cuesFile = join(reel, "work", "cues.json");
   if (existsSync(cuesFile)) {
-    const at = JSON.parse(readFileSync(cuesFile, "utf8")).filter((c) => c.kind === "swap" || c.kind === "tip").flatMap((c) => [-0.1, 0.1, 0.3, 0.5].map((d) => Math.max(0, c.at + d)));
+    const cues = JSON.parse(readFileSync(cuesFile, "utf8"));   // the cover giving way to the cards, each swap, the tip, the call
+    const at = [cues.find((c) => c.kind === "card"), ...cues.filter((c) => ["swap", "tip", "cta"].includes(c.kind))].filter(Boolean).flatMap((c) => [-0.1, 0.1, 0.3, 0.5].map((d) => Math.max(0, c.at + d)));
     if (at.length) sheet("switches.jpg", ["-vf", `select='${at.map((t) => `between(t,${t.toFixed(3)},${(t + 0.034).toFixed(3)})`).join("+")}',scale=270:-1,tile=4x${Math.ceil(at.length / 4)}:padding=6:color=black`, "-fps_mode", "vfr"]);
   }
 
@@ -146,7 +147,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
 
   const fail = rows.some((r) => r.ok === false);
   const report = `# Review: ${basename(video)}\n\n| | Check | Result |\n|---|---|---|\n${rows.map((r) => r.line).join("\n")}\n\n` +
-    `Look at contact.jpg (a frame a second) and switches.jpg (around every scene switch), then listen once with headphones.\n`;
+    `Look at contact.jpg (a frame a second) and switches.jpg (the cover giving way, every swap, the tip and the call), then listen once with headphones.\n`;
   writeFileSync(join(rev, "REPORT.md"), report);
   console.log(rows.map((r) => r.line).join("\n"));
   console.log(fail ? `✗ fix the ✗ rows, render again and review again (${join(rev, "REPORT.md")})` : `✓ ready to post once the frames look right (${join(rev, "REPORT.md")})`);
