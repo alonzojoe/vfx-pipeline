@@ -88,7 +88,9 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
       tl.push(`tl.to(${ids[0]}, { opacity: ${focus && focus !== a ? 0.45 : 1}, duration: 0.2 }, ${r3(l.start)});`,
         `tl.to(${ids[1]}, { opacity: ${focus && focus !== b ? 0.45 : 1}, duration: 0.2 }, ${r3(l.start)});`);
       if (focus) {
-        const s = side(p, focus), tx = L[s] + L.cardW / 2, ty = cardBottom + 14, sx = s === "left" ? 470 : 610, sy = L.avatarTop + 40;
+        // lands near the card's outer side and rises outside the centred captions (≤ 16 letters ≈ x 220–860)
+        const s = side(p, focus), tx = s === "left" ? L.left + 110 : L.right + L.cardW - 110, ty = cardBottom + 14,
+          sx = s === "left" ? 400 : 680, sy = L.avatarTop + 60;
         const d = `M${sx},${sy} Q${tx},${sy} ${tx},${ty}`;
         const head = `M${tx - 26},${ty + 34} L${tx},${ty} L${tx + 26},${ty + 34}`;
         clip(`arrow-${l.i}`, "arrow", l.start, Math.min(next(l), leave - 0.3), `<svg viewBox="0 0 1080 1920"><path class="shaft" pathLength="1" d="${d}"/><path class="tip" d="${head}"/></svg>`);
