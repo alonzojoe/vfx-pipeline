@@ -56,7 +56,7 @@ npx --yes hyperframes@0.9.26 render . -o out/<reel>.mp4 --fps 30 --crf 20
 node <skill>/scripts/sound.mjs loud out/<reel>.mp4
 ```
 
-`<vfx-scenes>` is the `vfx-scenes` skill's folder: building again puts the sounds in `index.html`. `loud` sets the reel to -14 LUFS with peaks at -1.5 dBTP, what YouTube, Instagram and TikTok play at, and leaves the picture as it is.
+`<vfx-scenes>` is the `vfx-scenes` skill's folder: building again puts the sounds in `index.html`. `loud` sets the reel to -14 LUFS with its peaks under -1 dBTP, what YouTube, Instagram and TikTok play at, and leaves the picture as it is. Run it once: each run encodes the sound again.
 
 Done when the last command reports the loudness and `out/<reel>.mp4` plays with every sound under the voice. Then write the family into the reel's row in `../TOPICS.md` and hand the reel to `vfx-review`.
 

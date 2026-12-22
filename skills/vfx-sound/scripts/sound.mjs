@@ -2,7 +2,7 @@
 // Sound effects for a vfx reel, made by code (no license needed) or from the creator's own licensed sounds.
 //   node sound.mjs kit <family> <folder>    makes a kit: soft | bright | wood | glass (ffmpeg)
 //   node sound.mjs place <reel> <kit>       work/cues.json → sound.json, copies the sounds used into assets/sfx/
-//   node sound.mjs loud <video>             sets the loudness to -14 LUFS / -1.5 dBTP, picture untouched
+//   node sound.mjs loud <video>             sets the loudness to -14 LUFS, peaks under -1 dBTP, picture untouched
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -90,14 +90,16 @@ function readKit(dir) {
   return kit;
 }
 
+// the platforms want peaks at -1 dBTP or lower, and the AAC encode lifts sharp clicks by up to about 1.5 dB: so loudnorm
+// aims at -2 and a limiter at -3 dBFS catches what it lets through
 function loud(video) {
-  const pass = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", video, "-vn", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const pass = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", video, "-vn", "-af", "loudnorm=I=-14:TP=-2:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" }).stderr;
   const block = pass.match(/^\{[\s\S]*?^\}/m);   // loudnorm's JSON, with more of ffmpeg's log after it
   if (!block) throw new Error(`couldn't measure the loudness of ${video}`);
   const m = JSON.parse(block[0]);
   const tmp = video.replace(/\.mp4$/, ".loud.mp4");
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", video, "-c:v", "copy", "-af",
-    `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
+    `loudnorm=I=-14:TP=-2:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,alimiter=limit=0.708:attack=1:release=50:level=false`,
     "-ar", "48000", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp]);
   renameSync(tmp, video);
   return m.input_i;
