@@ -79,7 +79,7 @@ use Joe's channel as the worked example. Agents working inside this repo keep us
 - **vfx-sound** (changed while building): the bundled `sound.mjs` makes the kit with ffmpeg's `aevalsrc` (8 cues ×
   3 pitches, families soft/bright/wood/glass), so the sounds are the creator's own and need no license; a creator's own
   licensed folder works too. It maps the cues to sounds (variants rotated, 0–20 ms drift, ±7% level, riser into the call)
-  in `sound.json`, which `scene.mjs` adds as `<audio>` clips, and `loud` runs the 2-pass loudnorm to −14 LUFS / −1.5 dBTP.
+  in `sound.json`, which `scene.mjs` adds as `<audio>` clips, and `loud` runs the 2-pass loudnorm to −14 LUFS with peaks under −1 dBTP (aims at −2, then checks the encoded file).
 - **vfx-review**: the bundled `review.mjs` checks ffprobe specs, ebur128 loudness, silencedetect dead air, frame-0
   content share (≥ 8%), writes a contact sheet and frames around every switch, and applies the originality rules
   (repeated topic, script overlap, hook kind, real examples, creator's line) against `reels/TOPICS.md` and earlier
