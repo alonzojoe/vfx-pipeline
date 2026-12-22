@@ -43,7 +43,7 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
     const [a, b] = pairs[0] || [];
     // each symbol on a small paper card in its card's colour, so the cover reads at a glance
     const sym = (k) => { const card = script.cards?.[k] || {};
-      return `<span style="border-top:18px solid ${esc(card.color || c.accent)}">${card.art || esc(card.big ?? "")}</span>`; };
+      return `<span style="border-top:56px solid ${esc(card.color || c.accent)}">${card.art || esc(card.big ?? "")}</span>`; };
     clip("hook", "hook", 0, firstShow.start, `<h1>${head}</h1>${a ? `<div class="hook-vs">${sym(a)}<b>?</b>${sym(b)}</div>` : ""}`);
     tl.push(`tl.to("#hook .hook-vs b", { y: -18, rotation: 8, duration: 0.5, yoyo: true, repeat: ${Math.max(1, Math.floor(firstShow.start / 0.5))}, ease: "sine.inOut" }, 0);`);
   }
