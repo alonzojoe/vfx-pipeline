@@ -45,7 +45,7 @@ Every line becomes `work/line-01`, `work/line-02` and so on, in script order: a 
 ```bash
 mkdir -p work
 ~/.cache/kokoro/venv/bin/python - <<'PY'
-import json, os, soundfile as sf
+import json, os, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 models = os.path.expanduser("~/.cache/kokoro")
 k = Kokoro(f"{models}/kokoro-v1.0.onnx", f"{models}/voices-v1.0.bin")
@@ -53,11 +53,14 @@ voice = "am_michael"
 for i, line in enumerate(json.load(open("script.json"))["lines"], 1):
     speed = 1.08 * (1.25 if len(line["text"].split()) <= 5 else 1)   # short lines alone sound slow otherwise
     audio, rate = k.create(line["text"], voice=voice, speed=speed, lang="en-gb" if voice[0] == "b" else "en-us")
+    sound = np.nonzero(np.abs(audio) > 0.01)[0]                     # Kokoro's silence at both ends, trimmed
+    audio = audio[max(0, sound[0] - int(0.03 * rate)) : sound[-1] + int(0.05 * rate)]
     sf.write(f"work/line-{i:02d}.wav", audio, rate)
 PY
 for f in work/line-??.wav; do
   ffmpeg -loglevel error -y -i "$f" -ar 16000 -ac 1 "${f%.wav}.16k.wav"
-  whisper-cli -m ~/.cache/whisper/ggml-base.en.bin -f "${f%.wav}.16k.wav" -l en -np -ml 1 -sow -oj -of "${f%.wav}" > /dev/null
+  whisper-cli -m ~/.cache/whisper/ggml-base.en.bin -f "${f%.wav}.16k.wav" -l en -np -ml 1 -sow -oj -of "${f%.wav}" \
+    > /dev/null 2>&1 || echo "whisper-cli failed on $f"
 done
 ```
 
@@ -96,6 +99,7 @@ ffmpeg -loglevel error -y -/filter_complex work/voice.filter -map "[voice]" work
 ```
 
 `timing.mjs` writes `voice/words.json`, every line and word on the reel's clock, and `work/voice.filter`, which cuts each line from just before its first word to just after its last. Between lines it leaves 0.12 s, or the line's `pause`. When a line has no words, it names that line: speak it again.
+
 
 ## 5. Enhance
 
