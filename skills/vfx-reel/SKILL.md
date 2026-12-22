@@ -114,10 +114,20 @@ Add a row to `reels/TOPICS.md`, creating the table when it's new:
 ```markdown
 | Date | Reel | Topic | Hook | Call | Colours | Sounds |
 |---|---|---|---|---|---|---|
-| 2026-12-21 | venom-poison-lava-magma | Venom vs Poison + Lava vs Magma | number | follow | blue, green, red, ink | glass |
+| 2026-12-21 | venom-poison-lava-magma | Venom vs Poison + Lava vs Magma | myth | follow | blue, green, red, ink | glass |
 ```
 
-`Hook` is its kind (question, number, myth, this-is, statement); `Sounds` is the family `vfx-sound` used.
+`Hook` is its kind, which the review compares with the previous row:
+
+| Kind | The first line |
+|---|---|
+| `this-is` | starts "This is …" |
+| `myth` | busts a belief: "Snakes aren't poisonous!", "Most people get this wrong" |
+| `question` | ends in "?" |
+| `number` | leads with a surprising number |
+| `statement` | anything else |
+
+`Sounds` is the family `vfx-sound` used.
 
 ## 7. Report
 
