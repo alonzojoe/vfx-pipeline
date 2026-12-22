@@ -65,6 +65,22 @@ try {
   const words = JSON.parse(readFileSync(join(reel, "voice", "words.json"), "utf8"));
   assert.deepEqual(words.lines[0].words.map((x) => x.word), ["A", "rattlesnake", "can"]);
   assert.match(readFileSync(join(reel, "work", "voice.filter"), "utf8"), /^amovie=work\/line-01.mp3,/);
+
+  // whisper often stretches a line's last word past the end of the sound: the cut stops at the file's real end, so no
+  // dead air is left behind (a 1.0 s wav, whisper says "can" ends at 1.17 s)
+  rmSync(join(reel, "work", "line-01.mp3"));
+  writeFileSync(join(reel, "work", "line-01.json"), JSON.stringify(whisper));
+  const wav = Buffer.alloc(44 + 2 * 24000);   // 1.0 s of 24 kHz mono 16-bit silence, with the LIST chunk ffmpeg adds
+  wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(48000, 40);
+  const list = Buffer.from("LIST\x04\x00\x00\x00INFO", "latin1");
+  writeFileSync(join(reel, "work", "line-01.wav"), Buffer.concat([wav.subarray(0, 36), list, wav.subarray(36)]));
+  execFileSync("node", [new URL("../skills/vfx-voice/scripts/timing.mjs", import.meta.url).pathname, reel], { encoding: "utf8" });
+  const capped = JSON.parse(readFileSync(join(reel, "voice", "words.json"), "utf8"));
+  assert.equal(capped.duration, 0.98);   // cut 0.02 → 1.0, not → 1.25
+  assert.equal(capped.lines[0].end, 0.98);
+  assert.match(readFileSync(join(reel, "work", "voice.filter"), "utf8"), /atrim=0.02:1,/);
 } finally { rmSync(reel, { recursive: true, force: true }); }
 
 console.log("vfx-voice timing ✓");
