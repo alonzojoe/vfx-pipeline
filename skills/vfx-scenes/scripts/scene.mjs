@@ -58,7 +58,7 @@ export function scene({ script, words, creator = {}, avatars = [], sounds = [], 
       const at = (own.find((l) => l.show === key) ?? own[0]).start;
       const s = side(p, key), id = `card-${p}-${key}`;
       const labels = (card.facts || []).map(([label]) => label);   // a fact belongs to the card that lists it
-      const revealed = new Map(own.filter((l) => labels.includes(l.fact)).map((l) => [l.fact, l]));
+      const revealed = new Map(own.filter((l) => labels.includes(l.fact) && (!l.focus || l.focus === key)).map((l) => [l.fact, l]));
       const facts = (card.facts || []).map(([label, value], n) => {
         const later = revealed.has(label);
         return `<div class="fact"><span class="fl">${esc(label)}</span><span class="fval"><span id="${id}-v${n}" class="fv"${later ? ' style="opacity:0"' : ""}>${esc(value)}</span>${later ? `<span id="${id}-q${n}" class="fq">?</span>` : ""}</span></div>`;

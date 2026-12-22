@@ -48,6 +48,11 @@ assert.doesNotMatch(html, /card-0-venom-q0/);
 const noFocus = scene({ script: { ...script, lines: script.lines.map((l) => (l.fact ? { ...l, focus: undefined } : l)) }, words, creator });
 assert.match(noFocus.html, /id="card-0-poison-q0" class="fq">\?</);
 assert.ok(noFocus.cues.some((c) => c.kind === "fact"));
+// a fact both cards list waits only on the card the line points at
+const shared = scene({ script: { ...script, lines: script.lines.map((l) => (l.fact ? { ...l, fact: "Gets in by", focus: "poison" } : l)),
+  cards: { ...script.cards, poison: { ...script.cards.poison, facts: [["Gets in by", "touch"]] } } }, words, creator });
+assert.match(shared.html, /card-0-poison-q0/);
+assert.doesNotMatch(shared.html, /card-0-venom-q0/);
 assert.deepEqual(clip("arrow-4"), { start: 4, end: 4.7 });   // gone as its cards fly out
 assert.match(html, /id="avatar-4" class="clip avatar" src="assets\/avatar\/point-right.png"/);
 assert.deepEqual(avatars.sort(), ["point-right.png", "smile.png", "thinking.png"]);
