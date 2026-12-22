@@ -6,7 +6,7 @@ license: MIT
 
 # vfx scenes
 
-`script.json`, `voice/words.json` and `../creator.json` in; `index.html` and `out/<reel>.mp4` out. Run it from inside `reels/<reel>/`; `<skill>` is this skill's folder.
+`script.json`, `voice/words.json` and `../creator.json` in; `index.html` out, ready to render. Run it from inside `reels/<reel>/`; `<skill>` is this skill's folder.
 
 ## 1. Set up
 
@@ -14,7 +14,7 @@ license: MIT
 node --version && ffmpeg -version | head -1
 ```
 
-Rendering runs HyperFrames through `npx`, which downloads it and a headless Chrome the first time.
+Rendering runs HyperFrames through `npx`, which downloads it and a headless Chrome the first time. It needs the internet every time: the page loads its font from Google Fonts and GSAP from jsDelivr.
 
 ## 2. Build
 
@@ -52,7 +52,7 @@ tl.to("#card-0-venom .art svg", { rotation: 3, duration: 0.4, yoyo: true, repeat
 
 Elements are named `card-<pair>-<card>`, `arrow-<line>`, `avatar-<line>`, `cap-<n>`, `tip-<line>`, `hook` and `handle`; times come from `voice/words.json`. Change the reel through `script.json`, `motion.js` and `sound.json`, then build again: `index.html` is written over every time.
 
-## 4. Check and render
+## 4. Check
 
 ```bash
 npx --yes hyperframes@0.9.26 lint .
@@ -65,14 +65,14 @@ Lint must end with `0 error(s)`; its "nested structure" warnings are about the e
 - the arrow lands on the card the line is about;
 - no text sits on other text, and no caption is cut off.
 
-Then render:
+Done when lint has no errors and every snapshot looks right. Hand the reel to `vfx-sound`: it adds the sound effects and renders the video once, with them.
+
+Render here only when `vfx-sound` isn't installed:
 
 ```bash
 npx --yes hyperframes@0.9.26 render . -o out/<reel>.mp4 --fps 30 --crf 20
 ```
 
-Done when `out/<reel>.mp4` is 1080x1920 and as long as `index.html` says. Hand it to `vfx-sound`, which adds the sound effects and renders it once more.
-
 ## 5. Report
 
-The file, its length, and which cards carry drawn art or motion.
+Its length, and which cards carry drawn art or motion.
