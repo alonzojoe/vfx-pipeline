@@ -58,7 +58,7 @@ Open with a **hook** that is a different kind than the previous reel's: a questi
 Write the way people talk:
 
 - one idea per line, 5 to 14 words, with contractions and "you";
-- numbers and units as they're said: "74 miles an hour", not "74 mph";
+- numbers in digits and units as they're said: "74 miles an hour", not "74 mph" or "seventy-four miles an hour". The review counts digits to find each comparison's example;
 - no "/", "&", "e.g.", brackets or emoji in a spoken line; the card can show the short form;
 - pauses only after the question, at the switch between comparisons, and before the call.
 

@@ -14,7 +14,9 @@ const words = (t) => norm(t).split(" ").filter(Boolean);
 const singular = (w) => w.replace(/ies$/, "y").replace(/([^sui])s$/, "$1");
 const term = (t) => words(t).filter((w) => !["a", "an", "the"].includes(w)).map(singular).join(" ");
 const pairKey = (a, b) => [term(a), term(b)].sort().join("|");
-const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|half|twice|double|triple)\b/i;
+// scripts write numbers as digits ("76 years"); small number words ("this one", "half") are everyday words, not examples.
+// shortcut: "dozens" or "three times" don't count, add them here when a real script needs them
+const NUMBER = /\d|\b(hundred|thousand|million|billion|trillion)s?\b/i;
 const QUESTIONS = ["what's the difference", "how are they different"];
 const SPINE = /^(this is|these are|how are they different|what's the difference)\b/;
 const own = (s) => s.lines.filter((l) => !l.cta && !SPINE.test(norm(l.text))).map((l) => norm(l.text));
