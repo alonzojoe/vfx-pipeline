@@ -129,6 +129,18 @@ Run the next skills from inside `reels/<reel>/`, in this order:
 
 When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/vfx-pipeline`.
 
-## 7. Report
+## 7. Change a finished reel
+
+Run only what the change touches, in this order. `scene` is `vfx-scenes`' `scene.mjs`; `place`, `render` and `loud` are `vfx-sound` steps 3 and 4.
+
+| What changed | Run again |
+|---|---|
+| A line's words | `vfx-voice` for that line, then scene, place, scene, render, loud, review |
+| A card, colour, art or `motion.js` | scene, render, loud, review |
+| The sounds | place (or edit `sound.json`), scene, render, loud, review |
+
+A voice change moves every moment after it, so the sounds are placed again; the other changes keep the timing.
+
+## 8. Report
 
 The finished file, its length, the two comparisons and their examples, and what the user should check: a number to verify, a drafted creator line to replace.

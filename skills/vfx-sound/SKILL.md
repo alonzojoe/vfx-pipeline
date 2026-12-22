@@ -48,6 +48,8 @@ node <skill>/scripts/sound.mjs place . ../sounds/<family>
 
 `sound.json` lists every sound with its time and level. A sound never plays the same sample twice in a row, and each hit drifts up to 20 ms and 7% in level, so the mix doesn't sound machine-made. The levels keep every sound under the voice; lower a `volume` in `sound.json` when one still stands out.
 
+Place them again whenever the voice changes: the cues move with it. Build the scene first, so `work/cues.json` has the new times.
+
 ## 4. Render and set the loudness
 
 ```bash
