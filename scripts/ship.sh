@@ -38,9 +38,10 @@ for p in $(echo "$FILES" | grep -oE '^hyperframes/[^/_][^/]*' | sort -u | cut -d
   git add "hyperframes/$p/index.html" 2>/dev/null || true
   (cd hyperframes && npx --no-install hyperframes lint "$p" 2>&1 | tail -1)
 done
-if echo "$FILES" | grep -qE '^(skills/|scripts/check-skills)'; then
-  echo "▸ skills: names, licenses, links, README"
+if echo "$FILES" | grep -qE '^(skills/|scripts/(check-skills|vfx-))'; then
+  echo "▸ skills: names, licenses, links, README, and each skill's self-check"
   node scripts/check-skills.test.mjs && node scripts/check-skills.mjs
+  for t in scripts/vfx-*.test.mjs; do node "$t" || exit 1; done
 fi
 
 git commit -q -m "$MSG"
