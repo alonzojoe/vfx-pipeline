@@ -96,20 +96,9 @@ Aim for 25 to 40 seconds: about 70 to 100 words.
 
 Done when every comparison has a line with a number in it, every number on a card matches the line that says it, and the creator's line is theirs or marked `draft`.
 
-## 5. Make it
+## 5. Log it
 
-Run the next skills from inside `reels/<reel>/`, in this order:
-
-1. `vfx-voice` speaks the script and times every word.
-2. `vfx-scenes` builds the cards, arrow, captions and hook, and renders the video.
-3. `vfx-sound` adds sound effects under the voice and sets the loudness.
-4. `vfx-review` checks every frame and the originality rules before the user posts it.
-
-When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/vfx-pipeline`.
-
-## 6. Log it
-
-Add a row to `reels/TOPICS.md`, creating the table when it's new:
+Before handing off, add the reel's row to `reels/TOPICS.md`, creating the table when it's new. `vfx-sound` fills in `Sounds`; leave it `-` until then.
 
 ```markdown
 | Date | Reel | Topic | Hook | Call | Colours | Sounds |
@@ -128,6 +117,17 @@ Add a row to `reels/TOPICS.md`, creating the table when it's new:
 | `statement` | anything else |
 
 `Sounds` is the family `vfx-sound` used.
+
+## 6. Make it
+
+Run the next skills from inside `reels/<reel>/`, in this order:
+
+1. `vfx-voice` speaks the script and times every word.
+2. `vfx-scenes` builds the cards, arrow, captions and hook, and renders the video.
+3. `vfx-sound` adds sound effects under the voice and sets the loudness.
+4. `vfx-review` checks every frame and the originality rules before the user posts it.
+
+When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/vfx-pipeline`.
 
 ## 7. Report
 
