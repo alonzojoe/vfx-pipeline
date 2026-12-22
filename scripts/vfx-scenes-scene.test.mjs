@@ -44,6 +44,10 @@ assert.deepEqual(clip("card-0-poison"), { start: 2, end: 5 });
 // a fact said later shows an orange "?" until its line; the arrow and the pointing avatar go to the card explained
 assert.match(html, /id="card-0-poison-v0" class="fv" style="opacity:0">≈ 1 mg<\/span><span id="card-0-poison-q0" class="fq">\?<\/span>/);
 assert.doesNotMatch(html, /card-0-venom-q0/);
+// …even when the line names the fact without pointing at its card
+const noFocus = scene({ script: { ...script, lines: script.lines.map((l) => (l.fact ? { ...l, focus: undefined } : l)) }, words, creator });
+assert.match(noFocus.html, /id="card-0-poison-q0" class="fq">\?</);
+assert.ok(noFocus.cues.some((c) => c.kind === "fact"));
 assert.deepEqual(clip("arrow-4"), { start: 4, end: 4.7 });   // gone as its cards fly out
 assert.match(html, /id="avatar-4" class="clip avatar" src="assets\/avatar\/point-right.png"/);
 assert.deepEqual(avatars.sort(), ["point-right.png", "smile.png", "thinking.png"]);
