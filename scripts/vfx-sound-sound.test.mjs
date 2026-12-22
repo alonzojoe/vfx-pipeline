@@ -1,5 +1,10 @@
 // Run: node scripts/vfx-sound-sound.test.mjs  — the sound script bundled with skills/vfx-sound
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { place } from "../skills/vfx-sound/scripts/sound.mjs";
 
 // a kit: every cue has 3 variants (the kit.json the script writes)
@@ -41,3 +46,24 @@ assert.deepEqual(place(cues, kit, "venom-poison"), s);
 assert.notDeepEqual(place(cues, kit, "lava-magma"), s);
 
 console.log("vfx-sound sound ✓");
+
+// the command: `loud` brings a quiet, click-heavy reel to -14 LUFS with its peaks under -1 dBTP, even after the AAC
+// encode that once lifted them to -0.7
+const dir = mkdtempSync(join(tmpdir(), "vfx-sound-"));
+try {
+  const video = join(dir, "reel.mp4");
+  // 12 s of a quiet hum with loud, very short high clicks: the encode lifts them most (they peaked at -0.3 dBTP before)
+  spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=white:s=270x480:r=30:d=12",
+    "-f", "lavfi", "-i", "aevalsrc='0.05*sin(2*PI*180*t)*sin(2*PI*2*t)+if(lt(mod(t,0.7),0.0002),0.8*sin(2*PI*9000*t),0)':s=48000:d=12",
+    "-c:v", "libx264", "-c:a", "aac", "-shortest", video]);
+  const out = spawnSync(process.execPath, [fileURLToPath(new URL("../skills/vfx-sound/scripts/sound.mjs", import.meta.url)), "loud", video], { encoding: "utf8" });
+  assert.equal(out.status, 0, out.stderr);
+  const meter = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", video, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const lufs = Number(meter.match(/I:\s+(-?[\d.]+) LUFS/g).pop().match(/-?[\d.]+/)[0]);
+  const peak = Number(meter.match(/Peak:\s+(-?[\d.]+) dBFS/g).pop().match(/-?[\d.]+/)[0]);
+  assert.ok(Math.abs(lufs + 14) <= 1, `loudness ${lufs} LUFS, want -14 ± 1 (a reel lowered to save its peaks sits a little under)`);
+  assert.ok(peak <= -1, `peaks at ${peak} dBTP, want -1 or lower`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log("vfx-sound loud ✓");

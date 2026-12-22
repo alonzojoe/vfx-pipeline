@@ -90,17 +90,24 @@ function readKit(dir) {
   return kit;
 }
 
-// the platforms want peaks at -1 dBTP or lower, and the AAC encode lifts sharp clicks by up to about 1.5 dB: so loudnorm
-// aims at -2 and a limiter at -3 dBFS catches what it lets through
+// the platforms want peaks at -1 dBTP or lower. The AAC encode lifts sharp clicks by an amount no filter can know
+// beforehand, so loudnorm aims at -2, a limiter catches what it lets through, and the encoded file is measured: when
+// it still peaks over -1, it is made again from the original, lowered by the difference.
 function loud(video) {
-  const pass = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", video, "-vn", "-af", "loudnorm=I=-14:TP=-2:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" }).stderr;
-  const block = pass.match(/^\{[\s\S]*?^\}/m);   // loudnorm's JSON, with more of ffmpeg's log after it
-  if (!block) throw new Error(`couldn't measure the loudness of ${video}`);
-  const m = JSON.parse(block[0]);
+  const meter = (file, af) => {
+    const out = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vn", "-af", af, "-f", "null", "-"], { encoding: "utf8" }).stderr;
+    const block = out.match(/^\{[\s\S]*?^\}/m);   // loudnorm's JSON, with more of ffmpeg's log after it
+    if (!block) throw new Error(`couldn't measure the loudness of ${file}`);
+    return JSON.parse(block[0]);
+  };
+  const m = meter(video, "loudnorm=I=-14:TP=-2:LRA=11:print_format=json");
   const tmp = video.replace(/\.mp4$/, ".loud.mp4");
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", video, "-c:v", "copy", "-af",
-    `loudnorm=I=-14:TP=-2:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,alimiter=limit=0.708:attack=1:release=50:level=false`,
+  const encode = (lower) => execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", video, "-c:v", "copy", "-af",
+    `loudnorm=I=-14:TP=-2:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,alimiter=limit=0.708:attack=1:release=50:level=false,volume=${-lower}dB`,
     "-ar", "48000", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp]);
+  encode(0);
+  const peak = Number(meter(tmp, "loudnorm=print_format=json").input_tp);
+  if (peak > -1.2) encode(Math.round((peak + 1.5) * 10) / 10);
   renameSync(tmp, video);
   return m.input_i;
 }
