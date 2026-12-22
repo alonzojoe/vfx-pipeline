@@ -127,7 +127,7 @@ Run the next skills from inside `reels/<reel>/`, in this order:
 3. `vfx-sound` adds sound effects under the voice and sets the loudness.
 4. `vfx-review` checks every frame and the originality rules before the user posts it.
 
-When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/vfx-pipeline`.
+When one of these is not installed, say what was left out and that it comes from `npx skills add https://github.com/alonzojoe/vfx-pipeline/tree/main/skills`.
 
 ## 7. Change a finished reel
 
