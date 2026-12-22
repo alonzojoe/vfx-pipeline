@@ -58,6 +58,9 @@ const prevMyth = [{ reel: "earlier", topic: "Rain vs Snow", hook: "myth" }];
 assert.match(originality("x", myth, {}, prevMyth).results.find((o) => o.rule === "storyline").msg, /the hook is a myth/);
 r = originality("x", myth, {}, [...prevMyth, { reel: "x", topic: "Venom vs Poison + Lava vs Magma", hook: "number" }]);
 assert.deepEqual(level(r, "storyline"), ["ok"]);
+// every rule is shown, passing or not, so none looks missing
+assert.deepEqual([...new Set(originality("venom-poison", venom, {}, rows).results.map((o) => o.rule))].sort(),
+  ["educational", "perspective", "question", "repetitive", "slideshow", "storyline", "template"]);
 
 // the command: an empty first frame fails the review; one with the hook on it passes that row
 const dir = mkdtempSync(join(tmpdir(), "vfx-review-"));

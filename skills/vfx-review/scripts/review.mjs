@@ -61,7 +61,10 @@ export function originality(name, script, others, rows) {
   if (!out.some((o) => o.rule === "educational")) add("ok", "educational", "every comparison has a real example with a number");
   const odd = script.lines.filter((l) => l.question && !QUESTIONS.includes(norm(l.text)));
   if (odd.length) add("warn", "question", `${odd.map((l) => `"${l.text}"`).join(", ")}: ask "What's the difference?" or "How are they different?"`);
-  if (!Object.values(script.cards || {}).some((c) => c.art)) add("warn", "slideshow", "no card has drawn art: emoji-only cards read like a slideshow");
+  else add("ok", "question", "every question is \"What's the difference?\" or \"How are they different?\"");
+  const art = Object.values(script.cards || {}).filter((c) => c.art).length;
+  if (!art) add("warn", "slideshow", "no card has drawn art: emoji-only cards read like a slideshow");
+  else add("ok", "slideshow", `${art} card${art === 1 ? " has" : "s have"} drawn art`);
 
   // 5. the creator's own perspective
   const mineLine = script.lines.find((l) => l.creator);
