@@ -18,3 +18,22 @@ export function chapterEnd({ html, script, take }) {
   const clip = clips.find((c) => first.start >= c.from && first.start < c.from + c.dur);
   return clip ? r3(clip.start + first.start - clip.from - 0.15) : total;
 }
+
+/** A YouTube timestamp: m:ss, or h:mm:ss from an hour on (seconds rounded down, as YouTube reads them). */
+const stamp = (s) => {
+  const t = Math.floor(s + 1e-6), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
+/** The long-form's order: intro card, each chapter's title card then its reel, outro; and the chapter list for the
+ *  description. Chapter i starts at its title card, the first at 0:00 so the intro belongs to it. */
+export function timeline({ chapters, intro, bridges, outro }) {
+  const parts = [];
+  let at = 0;
+  const add = (kind, dur, chapter) => { parts.push({ kind, ...(chapter === undefined ? {} : { chapter }), start: r3(at), end: r3(at + dur) }); at = r3(at + dur); };
+  add("intro", intro);
+  chapters.forEach((c, i) => { add("card", bridges[i], i); add("chapter", c.dur, i); });
+  add("outro", outro);
+  const list = chapters.map((c, i) => `${stamp(i ? parts.find((p) => p.kind === "card" && p.chapter === i).start : 0)} ${c.title}\n`).join("");
+  return { parts, total: at, list };
+}
