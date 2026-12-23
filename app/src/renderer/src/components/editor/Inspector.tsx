@@ -106,7 +106,9 @@ export const Inspector = memo(function Inspector({ project, media, clip, onMove,
 
         {clip.added && clip.track === 'media' && !/\.(mp3|wav|m4a|aac)$/i.test(clip.src ?? '') && (
           <div className="grid grid-cols-2 gap-2.5">
-            <p className="col-span-2 text-xs text-muted-foreground">Position on the 1080 × 1920 frame (px)</p>
+            <p className="col-span-2 text-xs text-muted-foreground">
+              Position on the {project.width} × {project.height} frame (px)
+            </p>
             <AddedBox clip={clip} onUpdate={onUpdate} />
           </div>
         )}
