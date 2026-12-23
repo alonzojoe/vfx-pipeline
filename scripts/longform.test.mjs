@@ -53,6 +53,8 @@ assert.match(lf, /<video id="chapter-2" [^>]*data-start="49.5" data-media-start=
 // frame 0 is the cover: the title is on screen from 0; the handle stays from 0 to the end
 assert.match(lf, /id="intro" class="clip card" data-start="0" data-duration="4"[^>]*>[\s\S]*Nature's mix-ups/);
 assert.match(lf, /id="handle" class="clip handle" data-start="0" data-duration="124.75"/);
+// the cover shows every chapter's own first frame (a reel's frame 0 is its cover) in a row under the title
+assert.match(lf, /id="intro" [\s\S]*<img id="cover-1" src="assets\/chapters\/venom-poison.jpg"[\s\S]*<img id="cover-2" src="assets\/chapters\/lava-magma.jpg"/);
 // beside the reel: which chapter of how many, its comparisons and its facts
 assert.match(lf, /Chapter 1 of 2/);
 assert.match(lf, /Venom <i>vs<\/i> Poison/);

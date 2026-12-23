@@ -3,6 +3,7 @@
 // A long-form's own build.mjs and make.sh (copied from hyperframes/_longform/) call into this file.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const num = (tag, attr) => Number((tag.match(new RegExp(`${attr}="([\\d.]+)"`)) || [])[1]);
@@ -99,8 +100,9 @@ export function page({ title, chapters, t, brand, background, said, creator }) {
 
   for (const p of t.parts) {
     if (p.kind === "intro") {
-      const list = chapters.map((c, i) => `<li><b>${i + 1}</b>${esc(c.title)}</li>`).join("");
-      els.push(clip("intro", "card", p.start, p.end, `<div class="inner"><h1>${esc(title)}</h1><ol>${list}</ol></div>`));
+      // each reel's frame 0 is a cover already: the long-form's cover is the title over a row of them
+      const covers = chapters.map((c, i) => `<figure><img id="cover-${i + 1}" src="assets/chapters/${esc(c.reel)}.jpg" alt="" /><figcaption><b>${i + 1}</b></figcaption></figure>`).join("");
+      els.push(clip("intro", "card", p.start, p.end, `<div class="inner"><h1>${esc(title)}</h1><div class="covers">${covers}</div></div>`));
       say("intro", p, said?.intro);
       // no entrance: frame 0 is the cover the feed shows, so the title and every chapter are on it already
     } else if (p.kind === "card") {
@@ -164,6 +166,15 @@ export function page({ title, chapters, t, brand, background, said, creator }) {
       .card h2 { margin: 0 0 30px; font-size: 104px; line-height: 1.04; max-width: 1500px; }
       .card .num { font-size: 70px; }
       .card li { font: 400 60px "Patrick Hand"; margin: 6px 0; }
+      .covers { display: flex; justify-content: center; gap: 34px; }
+      .covers figure { margin: 0; position: relative; }
+      .covers img { display: block; width: ${Math.min(300, Math.floor(1720 / Math.max(1, chapters.length)) - 34)}px; aspect-ratio: 9 / 16; object-fit: cover;
+                    border: 6px solid var(--ink); border-radius: 22px; box-shadow: 10px 10px 0 var(--ink); background: #fff; }
+      .covers figcaption b { position: absolute; left: -18px; top: -18px; width: 64px; height: 64px; border-radius: 50%; background: var(--hot);
+                             color: #fff; border: 5px solid var(--ink); font: 700 36px/54px "Fredoka"; }
+      /* the cover: the title on a thick orange band, like a thumbnail, over the reels' own busiest frames */
+      #intro h1 { display: inline-block; font-size: 96px; color: #fff; background: var(--hot); padding: 14px 54px 20px; margin-bottom: 54px;
+                  border: 7px solid var(--ink); border-radius: 30px; box-shadow: 14px 14px 0 var(--ink); transform: rotate(-1.5deg); }
       .card ol { list-style: none; margin: 0; padding: 0; display: inline-block; text-align: left; }
       .card ol b { display: inline-block; width: 64px; color: var(--hot); }
       .tile { display: inline-block; max-width: 1300px; margin: 0 0 50px; padding: 26px 50px; background: #fff; border: 6px solid var(--ink);
@@ -195,6 +206,17 @@ export function page({ title, chapters, t, brand, background, said, creator }) {
 // fixed card lengths until the new lines are voiced
 const CARD = { intro: 4, bridge: 2.5, outro: 5 };
 
+/** Of a few moments of a video, the one with the most on screen: ink, colour and art, not plain paper (the review's measure). */
+export function busiestFrame(video, times) {
+  const share = (t) => {
+    const px = execFileSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", video, "-frames:v", "1", "-vf", "scale=54:96", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
+    let on = 0;
+    for (let i = 0; i < px.length; i += 3) { const hi = Math.max(px[i], px[i + 1], px[i + 2]), lo = Math.min(px[i], px[i + 1], px[i + 2]); if (hi - lo > 50 || hi < 110) on++; }
+    return on / (px.length / 3);
+  };
+  return times.map((t) => [t, share(t)]).sort((a, b) => b[1] - a[1])[0][0];
+}
+
 /** A reel's one finished video in output/<reel>/ (any of the three names a render or finalize gives it). */
 export function finishedVideo(root, reel) {
   const dir = join(root, "output", reel);
@@ -218,6 +240,11 @@ export function build(dir, args = []) {
     if (!existsSync(copy) || statSync(copy).size !== statSync(video).size || statSync(copy).mtimeMs < statSync(video).mtimeMs) copyFileSync(video, copy);
     const script = read("hyperframes", reel, "script.json");
     const dur = chapterEnd({ html: readFileSync(join(root, "hyperframes", reel, "index.html"), "utf8"), script, take: read("input", reel, "voice", "script.words.json") });
+    const cover = join(store, `${reel}.jpg`);
+    if (!existsSync(cover) || statSync(cover).mtimeMs < statSync(copy).mtimeMs) {
+      const at = busiestFrame(copy, [0.2, 0.35, 0.5, 0.65].map((f) => f * dur));
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(at), "-i", copy, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", cover]);
+    }
     return { reel, title: title || script.title || reel, dur, cards: script.cards, pairs: script.pairs };
   });
   // the take is used only when it says exactly the current lines (make.sh makes a new one when they change)
