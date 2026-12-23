@@ -1,6 +1,6 @@
 // node scripts/longform.test.mjs — self-check for long-forms made from finished reels, on tiny made-up reels
 import assert from "node:assert/strict";
-import { chapterEnd, timeline } from "./longform.mjs";
+import { chapterEnd, page, timeline } from "./longform.mjs";
 
 // A reel: 3 lines, the last one the call ("auto" in script.json, resolved in the voice take to "Follow for more!").
 // The builder cut the take into two voice clips and moved the second one 0.2 s earlier on the reel's clock.
@@ -36,5 +36,28 @@ assert.equal(t.total, 124.75);
 assert.equal(t.list, "0:00 Venom vs Poison\n0:47 Lava vs Magma\n");
 // past an hour the times get hours
 assert.match(timeline({ chapters: [{ title: "A", dur: 3600 }, { title: "B", dur: 10 }], intro: 0, bridges: [0, 0], outro: 0 }).list, /^0:00 A\n1:00:00 B\n$/);
+
+// The page: one 1920×1080 composition; each chapter is its reel's video, with its sound, from its first frame to its cut
+const reelCards = { venom: { label: "Venom", color: "red", facts: [["Gets in by", "a bite"]] }, poison: { label: "Poison", color: "green", facts: [["1 golden frog", "enough for 10"]] } };
+const chapters = [
+  { reel: "venom-poison", title: "Venom vs Poison", dur: 40.5, cards: reelCards, pairs: { p1: { left: "venom", right: "poison" } } },
+  { reel: "lava-magma", title: "Lava vs Magma", dur: 70.25, cards: {}, pairs: {} },
+];
+const brand = { parts: [["@knowledgeby", "ink"], ["joe", "hot"]], colors: { hot: "#ff4d2e", ink: "#161616" } };
+const { html: lf } = page({ title: "Nature's mix-ups", chapters, t, brand, background: "bg1.jpg" });
+assert.match(lf, /data-composition-id="main" data-start="0" data-duration="124.75" data-width="1920" data-height="1080"/);
+const ids = [...lf.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+assert.equal(new Set(ids).size, ids.length, "every id is unique");
+assert.match(lf, /<video id="chapter-1" class="clip reel" src="assets\/chapters\/venom-poison.mp4" data-start="6.5" data-media-start="0" data-duration="40.5" data-has-audio="true"/);
+assert.match(lf, /<video id="chapter-2" [^>]*data-start="49.5" data-media-start="0" data-duration="70.25" data-has-audio="true"/);
+// frame 0 is the cover: the title is on screen from 0; the handle stays from 0 to the end
+assert.match(lf, /id="intro" class="clip card" data-start="0" data-duration="4"[^>]*>[\s\S]*Nature's mix-ups/);
+assert.match(lf, /id="handle" class="clip handle" data-start="0" data-duration="124.75"/);
+// beside the reel: which chapter of how many, its comparisons and its facts
+assert.match(lf, /Chapter 1 of 2/);
+assert.match(lf, /Venom <i>vs<\/i> Poison/);
+assert.match(lf, /1 golden frog<\/b>enough for 10/);
+// one paused timeline, registered for HyperFrames
+assert.match(lf, /window\.__timelines\["main"\] = tl/);
 
 console.log("longform ✓");

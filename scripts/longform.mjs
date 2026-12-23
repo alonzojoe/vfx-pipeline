@@ -37,3 +37,106 @@ export function timeline({ chapters, intro, bridges, outro }) {
   const list = chapters.map((c, i) => `${stamp(i ? parts.find((p) => p.kind === "card" && p.chapter === i).start : 0)} ${c.title}\n`).join("");
   return { parts, total: at, list };
 }
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const COLORS = { blue: "#2f6bff", orange: "#ff4d2e", green: "#16a34a", red: "#c62828", ink: "#161616" };   // the reels' card colours
+const W = 1920, H = 1080;
+// the reel as a 9:16 card in the middle; the chapter's notes on both sides; the handle bottom left on every frame
+const L = { reelW: 540, reelH: 960, reelTop: 60, sideW: 520, left: 80, right: W - 80 - 520 };
+L.reelLeft = (W - L.reelW) / 2;
+
+/** The long-form's page: one paused GSAP timeline, every clip timed from `timeline()`. */
+export function page({ title, chapters, t, brand, background }) {
+  const hot = brand?.colors?.hot || COLORS.orange;
+  const handle = (brand?.parts || [[brand?.handle || "", "hot"]]).map(([s, c]) => `<span class="${c === "ink" ? "ink" : "hot"}">${esc(s)}</span>`).join("");
+  const vs = (c, pair) => `${esc(c.cards?.[pair.left]?.label ?? pair.left)} <i>vs</i> ${esc(c.cards?.[pair.right]?.label ?? pair.right)}`;
+  const clip = (id, cls, start, end, inner, style = "") =>
+    `<div id="${id}" class="clip ${cls}" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="${cls === "handle" ? 9 : cls === "card" ? 3 : 2}"${style ? ` style="${style}"` : ""}>${inner}</div>`;
+  const els = [], tl = [];
+  if (background) els.push(`<img id="bg" class="clip bg" src="general/background/${esc(background)}" alt="" data-start="0" data-duration="${t.total}" data-track-index="0" />`);
+
+  for (const p of t.parts) {
+    if (p.kind === "intro") {
+      const list = chapters.map((c, i) => `<li><b>${i + 1}</b>${esc(c.title)}</li>`).join("");
+      els.push(clip("intro", "card", p.start, p.end, `<div class="inner"><h1>${esc(title)}</h1><ol>${list}</ol></div>`));
+      tl.push(`tl.from("#intro ol li", { x: -40, opacity: 0, duration: 0.4, stagger: 0.12, ease: "power2.out" }, ${r3(p.start + 0.3)});`);
+    } else if (p.kind === "card") {
+      const c = chapters[p.chapter], n = p.chapter + 1;
+      const pairs = Object.values(c.pairs || {}).map((pr) => `<li>${vs(c, pr)}</li>`).join("");
+      els.push(clip(`card-${n}`, "card", p.start, p.end, `<div class="inner"><p class="num">Chapter ${n}</p><h2>${esc(c.title)}</h2><ul>${pairs}</ul></div>`));
+      tl.push(`tl.from("#card-${n} .inner", { y: 50, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, ${r3(p.start)});`);
+    } else if (p.kind === "chapter") {
+      const c = chapters[p.chapter], n = p.chapter + 1;
+      els.push(`<video id="chapter-${n}" class="clip reel" src="assets/chapters/${esc(c.reel)}.mp4" data-start="${p.start}" data-media-start="0" data-duration="${r3(p.end - p.start)}" data-has-audio="true" data-track-index="1"></video>`);
+      const dots = chapters.map((_, i) => `<span class="${i === p.chapter ? "on" : i < p.chapter ? "done" : ""}"></span>`).join("");
+      const pairs = Object.values(c.pairs || {}).map((pr) => `<li>${vs(c, pr)}</li>`).join("");
+      els.push(clip(`side-${n}`, "side", p.start, p.end, `<p class="num">Chapter ${n} of ${chapters.length}</p><h3>${esc(c.title)}</h3><ul>${pairs}</ul><div class="dots">${dots}</div>`, `left:${L.left}px`));
+      const facts = Object.values(c.cards || {}).filter((k) => k.facts?.length).map((k) =>
+        `<div class="fcard"><p style="color:${esc(COLORS[k.color] || k.color || COLORS.blue)}">${esc(k.label)}</p>${k.facts.map(([l, v]) => `<div class="fact"><b>${esc(l)}</b>${esc(v)}</div>`).join("")}</div>`).join("");
+      if (facts) els.push(clip(`facts-${n}`, "side", p.start, p.end, `<p class="num">The facts</p>${facts}`, `left:${L.right}px`));
+      tl.push(`tl.from("#chapter-${n}", { scale: 0.9, opacity: 0, duration: 0.4, ease: "power2.out" }, ${p.start});`);
+      tl.push(`tl.from(${JSON.stringify(facts ? [`#side-${n}`, `#facts-${n}`] : [`#side-${n}`])}, { y: 30, opacity: 0, duration: 0.4, stagger: 0.1 }, ${r3(p.start + 0.1)});`);
+    } else if (p.kind === "outro") {
+      els.push(clip("outro", "card", p.start, p.end, `<div class="inner"><h2>Thanks for watching</h2><p class="follow">Follow <span class="big">${handle}</span> for a new one every day</p></div>`));
+      tl.push(`tl.from("#outro .inner", { scale: 0.9, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, ${p.start});`);
+    }
+  }
+  els.push(clip("handle", "handle", 0, t.total, handle));
+
+  const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Patrick Hand"; src: url("general/fonts/PatrickHand-Regular.woff2") format("woff2"); }
+      @font-face { font-family: "Fredoka"; font-weight: 600; src: url("general/fonts/Fredoka-SemiBold.woff2") format("woff2"); }
+      @font-face { font-family: "Fredoka"; font-weight: 700; src: url("general/fonts/Fredoka-Bold.woff2") format("woff2"); }
+      :root { --ink: ${esc(brand?.colors?.ink || COLORS.ink)}; --hot: ${esc(hot)}; --mute: #6b7280; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: #fff; }
+      #root { position: relative; width: 100%; height: 100%; font-family: "Fredoka", sans-serif; color: var(--ink); }
+      .clip { position: absolute; }
+      .bg { left: -2%; top: -2%; width: 104%; height: 104%; object-fit: cover; }
+      .reel { left: ${L.reelLeft}px; top: ${L.reelTop}px; width: ${L.reelW}px; height: ${L.reelH}px; border-radius: 28px;
+              border: 6px solid var(--ink); box-shadow: 14px 14px 0 var(--ink); background: #fff; object-fit: cover; }
+      .side { top: ${L.reelTop + 20}px; width: ${L.sideW}px; }
+      .num { margin: 0 0 12px; font: 400 44px "Patrick Hand"; color: var(--hot); }
+      .side h3 { margin: 0 0 26px; font-size: 54px; line-height: 1.08; font-weight: 700; }
+      .side ul, .card ul { list-style: none; margin: 0; padding: 0; }
+      .side li { font: 400 46px "Patrick Hand"; margin: 0 0 10px; }
+      i { font-style: normal; color: var(--mute); }
+      .dots { display: flex; gap: 14px; margin-top: 40px; }
+      .dots span { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--ink); background: #fff; }
+      .dots span.done { background: var(--ink); } .dots span.on { background: var(--hot); }
+      .fcard { background: #fff; border: 5px solid var(--ink); border-radius: 22px; box-shadow: 8px 8px 0 var(--ink); padding: 14px 22px; margin: 0 0 22px; }
+      .fcard p { margin: 0 0 4px; font: 400 42px "Patrick Hand"; }
+      .fact { display: flex; justify-content: space-between; gap: 16px; font-size: 26px; font-weight: 600; padding: 6px 0; border-top: 2px dashed #ddd; }
+      .fact b { color: var(--mute); font-weight: 600; }
+      .card { left: 0; top: 0; width: ${W}px; height: ${H}px; display: flex; align-items: center; justify-content: center; text-align: center; }
+      .card h1 { margin: 0 0 40px; font-size: 120px; line-height: 1.02; max-width: 1500px; }
+      .card h2 { margin: 0 0 30px; font-size: 104px; line-height: 1.04; max-width: 1500px; }
+      .card .num { font-size: 70px; }
+      .card li { font: 400 60px "Patrick Hand"; margin: 6px 0; }
+      .card ol { list-style: none; margin: 0; padding: 0; display: inline-block; text-align: left; }
+      .card ol b { display: inline-block; width: 64px; color: var(--hot); }
+      .follow { font: 400 64px "Patrick Hand"; } .follow .big { font-size: 84px; }
+      .handle { left: ${L.left}px; top: 990px; font: 400 58px "Patrick Hand"; }
+      .ink { color: var(--ink); } .hot { color: var(--hot); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="${t.total}" data-width="${W}" data-height="${H}">
+      ${els.join("\n      ")}
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      ${tl.join("\n      ")}
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
+`;
+  return { html };
+}
