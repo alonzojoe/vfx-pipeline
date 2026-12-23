@@ -40,7 +40,7 @@ Every reel must have a finished render in `output/<reel>/`; the script names any
 | `lines.bridges` | One line per chapter's title card | |
 | `lines.creator` | **Empty on purpose** | The creator's own take, in their words. The review fails without it |
 | `lines.outro` | The closing line | |
-| `background` | `"auto"` or a file in `input/general/background/` | |
+| `background` | `"auto"` or a file in `input/general/background/` | `"auto"` = the widest image (16:9 needs width) |
 
 Then fill in `lines.creator` and run:
 

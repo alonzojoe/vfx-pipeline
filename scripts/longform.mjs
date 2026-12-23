@@ -287,7 +287,9 @@ export function build(dir, args = []) {
   const said = fresh ? spoken(lf.lines, take) : null;
   const t = timeline({ chapters, intro: said?.intro?.card ?? CARD.intro, bridges: chapters.map((_, i) => said?.bridges?.[i]?.card ?? CARD.bridge), outro: said?.outro?.card ?? CARD.outro });
   const backgrounds = readdirSync(join(root, "input", "general", "background")).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
-  const background = lf.background && lf.background !== "auto" ? lf.background : backgrounds[0];
+  // "auto": the widest image, since a 16:9 frame stretches a portrait paper texture across 1920 px (bg1 is 563 px wide)
+  const width = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", join(root, "input", "general", "background", f)], { encoding: "utf8" }).trim()) || 0;
+  const background = lf.background && lf.background !== "auto" ? lf.background : backgrounds.map((f) => [f, width(f)]).sort((a, b) => b[1] - a[1])[0]?.[0];
   const brandFile = join(root, "input", "general", "brand", "brand.json");
   const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background, said, creator: lf.lines?.creator });
   writeFileSync(join(dir, "index.html"), html);
