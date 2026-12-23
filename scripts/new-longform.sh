@@ -11,7 +11,7 @@ D="$ROOT/hyperframes/$NAME"
 [ ! -e "$D" ] || { echo "✗ hyperframes/$NAME already exists"; exit 1; }
 for r in "$@"; do
   [ -f "$ROOT/hyperframes/$r/script.json" ] || { echo "✗ $r isn't a reel (no hyperframes/$r/script.json)"; exit 1; }
-  ls "$ROOT/output/$r/$r"-final{_edit,-edit}.mp4 "$ROOT/output/$r/$r-FINAL.mp4" >/dev/null 2>&1 || { echo "✗ $r has no finished render in output/$r/: make and review it first"; exit 1; }
+  ls "$ROOT/output/$r" 2>/dev/null | grep -qE "^$r-(final_edit|final-edit|FINAL)\.mp4$" || { echo "✗ $r has no finished render in output/$r/: make and review it first"; exit 1; }
 done
 
 mkdir -p "$ROOT/input/$NAME" "$ROOT/output/$NAME" "$D"
