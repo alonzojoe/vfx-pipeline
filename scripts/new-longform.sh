@@ -20,9 +20,27 @@ for f in build.mjs make.sh; do cp "$ROOT/hyperframes/_longform/$f" "$D/$f" && ch
 ln -s "../../input/$NAME" "$D/assets"      # assets/  -> input/<name> (the chapter videos are copied into chapters/)
 ln -s "../../input/general" "$D/general"   # general/ -> input/general
 ln -s "../vendor" "$D/vendor"              # local GSAP
-TITLE="$TITLE" node -e '
-const reels = process.argv.slice(1);
-console.log(JSON.stringify({ title: process.env.TITLE, background: "auto", chapters: reels.map((reel) => ({ reel })) }, null, 2));
+# drafted lines from the reels' own cards, in the voice of the first reel (its free voice, or the brand's default one).
+# "creator" stays empty: it's the creator's own take, in their words (the review won't pass a long-form without it).
+ROOT="$ROOT" TITLE="$TITLE" node -e '
+const { readFileSync } = require("node:fs"), { join } = require("node:path");
+const reels = process.argv.slice(1), read = (r) => JSON.parse(readFileSync(join(process.env.ROOT, "hyperframes", r, "script.json"), "utf8"));
+const scripts = reels.map(read);
+const first = (s) => { const p = Object.values(s.pairs || {})[0]; const name = (k) => s.cards?.[k]?.label || k; return p ? `${name(p.left)} and ${name(p.right)}` : s.title; };
+const v = scripts[0].voice || {};
+const n = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][reels.length] || String(reels.length);
+console.log(JSON.stringify({
+  title: process.env.TITLE,
+  background: "auto",
+  voice: { engine: "free", freeVoice: v.engine === "free" && v.freeVoice ? v.freeVoice : "am_michael" },
+  chapters: reels.map((reel) => ({ reel })),
+  lines: {
+    intro: `${n} pairs of things people mix up, and how to tell them apart.`,
+    bridges: scripts.map((s, i) => `Chapter ${i + 1}: ${first(s)}.`),
+    creator: "",
+    outro: "That is it for today. Follow for a new one every day.",
+  },
+}, null, 2));
 ' "$@" > "$D/longform.json"
 echo "✓ hyperframes/$NAME   ($# chapters, edit longform.json)"
-echo "Make it:  hyperframes/$NAME/make.sh"
+echo "Next: write your own take in longform.json \"lines.creator\" (and reword any line), then hyperframes/$NAME/make.sh"
