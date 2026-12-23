@@ -24,7 +24,8 @@ type Props = {
 /** what each of a reel's folders holds, for the delete confirmation */
 const WHAT: Record<string, string> = { hyperframes: 'script, cards, build', input: 'voice, media', output: 'video, review frames', remotion: 'Remotion edit' }
 
-const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
+const stateOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
+const metaOf = (p: ProjectSummary): string => (p.longform ? `long-form · ${stateOf(p)}` : stateOf(p))
 
 /** Reel picker: every reel in hyperframes/, with "+ New reel" on top, and Clean up and Delete reel (docs/cleanup.md)
  * under the list. */

@@ -7,7 +7,7 @@ import { ReelBar, type Stages } from '@/components/editor/ReelBar'
 // Title bar + reel bar layout checker (docs/app-layout.md). `npm run check:titlebar` opens this page in a hidden window
 // (src/main/check.ts), shows each case at each window width and asks measure() what's wrong.
 
-const reel = (name: string, draft = false): ProjectSummary => ({ name, title: name, hasVoice: !draft, hasBuild: !draft, hasFinal: false, draft, updatedAt: 0 })
+const reel = (name: string, draft = false): ProjectSummary => ({ name, title: name, hasVoice: !draft, hasBuild: !draft, hasFinal: false, draft, longform: false, updatedAt: 0 })
 const voice = (freeVoice: VoiceInfo['freeVoice'] | null): VoiceInfo => ({
   engine: freeVoice ? 'free' : 'elevenlabs',
   freeVoice: freeVoice ?? 'am_michael',
