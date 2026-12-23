@@ -28,7 +28,9 @@ const reels = process.argv.slice(1), read = (r) => JSON.parse(readFileSync(join(
 const scripts = reels.map(read);
 const first = (s) => { const p = Object.values(s.pairs || {})[0]; const name = (k) => s.cards?.[k]?.label || k; return p ? `${name(p.left)} and ${name(p.right)}` : s.title; };
 const v = scripts[0].voice || {};
-const n = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][reels.length] || String(reels.length);
+// every reel has two comparisons, so the intro counts the pairs, not the chapters
+const pairs = scripts.reduce((sum, s) => sum + Object.keys(s.pairs || {}).length, 0) || reels.length;
+const n = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][pairs] || String(pairs);
 console.log(JSON.stringify({
   title: process.env.TITLE,
   background: "auto",
