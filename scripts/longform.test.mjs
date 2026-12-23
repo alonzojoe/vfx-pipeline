@@ -1,6 +1,6 @@
 // node scripts/longform.test.mjs — self-check for long-forms made from finished reels, on tiny made-up reels
 import assert from "node:assert/strict";
-import { chapterEnd, page, timeline } from "./longform.mjs";
+import { chapterEnd, page, spoken, spokenText, timeline } from "./longform.mjs";
 
 // A reel: 3 lines, the last one the call ("auto" in script.json, resolved in the voice take to "Follow for more!").
 // The builder cut the take into two voice clips and moved the second one 0.2 s earlier on the reel's clock.
@@ -59,5 +59,32 @@ assert.match(lf, /Venom <i>vs<\/i> Poison/);
 assert.match(lf, /1 golden frog<\/b>enough for 10/);
 // one paused timeline, registered for HyperFrames
 assert.match(lf, /window\.__timelines\["main"\] = tl/);
+
+// The new lines: said in this order, one take; each becomes a clip of that take on its card
+const lines = { intro: "Two mix-ups today.", bridges: ["Chapter one: venom."], creator: "My take: read the label.", outro: "Follow for more!" };
+assert.equal(spokenText(lines), "Two mix-ups today. Chapter one: venom. My take: read the label. Follow for more!");
+const lfTake = { words: [
+  { word: "Two", start: 0.1, end: 0.3 }, { word: "mix-ups", start: 0.35, end: 0.7 }, { word: "today.", start: 0.75, end: 1.1 },
+  { word: "Chapter", start: 1.6, end: 1.9 }, { word: "one:", start: 1.95, end: 2.2 }, { word: "venom.", start: 2.3, end: 2.8 },
+  { word: "My", start: 3.4, end: 3.55 }, { word: "take:", start: 3.6, end: 3.9 }, { word: "read", start: 4.2, end: 4.4 },
+  { word: "the", start: 4.45, end: 4.55 }, { word: "label.", start: 4.6, end: 5 },
+  { word: "Follow", start: 5.5, end: 5.8 }, { word: "for", start: 5.85, end: 5.95 }, { word: "more!", start: 6, end: 6.4 },
+] };
+const said = spoken(lines, lfTake);
+// a clip runs from just before its first word (0.05 s) to just after its last (0.1 s); its card adds 0.4 s before, 0.6 s after
+assert.deepEqual({ ...said.intro, words: said.intro.words.slice(0, 1) }, { from: 0.05, dur: 1.15, card: 2.15, words: [{ word: "Two", start: 0.05, end: 0.25 }] });
+assert.deepEqual([said.bridges[0].from, said.bridges[0].dur, said.bridges[0].card], [1.55, 1.35, 2.35]);
+// the creator's take and the last line are one clip on the outro card, with the take's own pause between them
+assert.deepEqual([said.outro.from, said.outro.dur, said.outro.card, said.outro.words.length], [3.35, 3.15, 4.15, 8]);
+// without a take, nothing is said and the cards keep their fixed lengths
+assert.equal(spoken(lines, null), null);
+// on the page: the card's clip of the take, starting 0.4 s into the card, and its captions on the words
+const voiced = timeline({ chapters: [chapters[0]], intro: said.intro.card, bridges: [said.bridges[0].card], outro: said.outro.card });
+const { html: vp } = page({ title: "Two", chapters: [chapters[0]], t: voiced, brand, said });
+assert.match(vp, /<audio id="say-intro" src="assets\/voice\/script.mp3" data-start="0.4" data-media-start="0.05" data-duration="1.15"/);
+assert.match(vp, /<audio id="say-outro" [^>]*data-start="45.4"/);   // the outro card starts at 2.15 + 2.35 + 40.5 = 45, its line 0.4 s in
+assert.match(vp, /class="clip caption" data-start="0.45" [^>]*>Two mix-ups today\.</);
+const vids = [...vp.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+assert.equal(new Set(vids).size, vids.length, "every id is unique with the voice too");
 
 console.log("longform ✓");

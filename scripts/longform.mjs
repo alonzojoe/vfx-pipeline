@@ -40,6 +40,29 @@ export function timeline({ chapters, intro, bridges, outro }) {
   return { parts, total: at, list };
 }
 
+const words = (t) => String(t || "").split(/\s+/).filter(Boolean);
+const LEAD = 0.4, TAIL = 0.6, BEFORE = 0.05, AFTER = 0.1;   // card padding around its line; clip padding around the words
+
+/** What the long-form's voice says, in order: the intro, a bridge per chapter, the creator's take, the last line. */
+export const spokenText = (lines) => [lines.intro, ...(lines.bridges || []), lines.creator, lines.outro].filter(Boolean).join(" ");
+
+/** Each card's clip of the one take: { from (take time), dur, card (the card's length), words (times from the clip start) }.
+ *  The creator's take and the last line share the outro card. null when there is no take yet. */
+export function spoken(lines, take) {
+  if (!take?.words?.length) return null;
+  let i = 0;
+  const next = (text) => { const n = words(text).length, ws = take.words.slice(i, i + n); i += n; return ws; };
+  const clip = (ws) => {
+    if (!ws.length) return null;
+    const from = r3(Math.max(0, ws[0].start - BEFORE)), dur = r3(ws[ws.length - 1].end + AFTER - from);
+    return { from, dur, card: r3(LEAD + dur + TAIL), words: ws.map((w) => ({ word: w.word, start: r3(w.start - from), end: r3(w.end - from) })) };
+  };
+  const intro = clip(next(lines.intro));
+  const bridges = (lines.bridges || []).map((b) => clip(next(b)));
+  const outro = clip([...next(lines.creator), ...next(lines.outro)]);
+  return { intro, bridges, outro };
+}
+
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const COLORS = { blue: "#2f6bff", orange: "#ff4d2e", green: "#16a34a", red: "#c62828", ink: "#161616" };   // the reels' card colours
 const W = 1920, H = 1080;
@@ -48,25 +71,43 @@ const L = { reelW: 540, reelH: 960, reelTop: 60, sideW: 520, left: 80, right: W 
 L.reelLeft = (W - L.reelW) / 2;
 
 /** The long-form's page: one paused GSAP timeline, every clip timed from `timeline()`. */
-export function page({ title, chapters, t, brand, background }) {
+export function page({ title, chapters, t, brand, background, said }) {
   const hot = brand?.colors?.hot || COLORS.orange;
   const handle = (brand?.parts || [[brand?.handle || "", "hot"]]).map(([s, c]) => `<span class="${c === "ink" ? "ink" : "hot"}">${esc(s)}</span>`).join("");
   const vs = (c, pair) => `${esc(c.cards?.[pair.left]?.label ?? pair.left)} <i>vs</i> ${esc(c.cards?.[pair.right]?.label ?? pair.right)}`;
   const clip = (id, cls, start, end, inner, style = "") =>
     `<div id="${id}" class="clip ${cls}" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="${cls === "handle" ? 9 : cls === "card" ? 3 : 2}"${style ? ` style="${style}"` : ""}>${inner}</div>`;
   const els = [], tl = [];
+  // a card's line: its clip of the take, LEAD s into the card, and captions of up to 4 words on the spoken words
+  const say = (id, part, line) => {
+    if (!line) return;
+    const at = r3(part.start + LEAD);
+    els.push(`<audio id="say-${id}" src="assets/voice/script.mp3" data-start="${at}" data-media-start="${line.from}" data-duration="${line.dur}" data-volume="1" data-fade-in="0.02" data-fade-out="0.05" data-track-index="5"></audio>`);
+    const groups = [];
+    for (const w of line.words) {
+      const g = groups[groups.length - 1];
+      if (!g || g.words.length >= 4 || /[.?!,:;]$/.test(g.words[g.words.length - 1].word)) groups.push({ words: [w] });
+      else g.words.push(w);
+    }
+    groups.forEach((g, k) => {
+      const start = r3(at + g.words[0].start), end = r3(k + 1 < groups.length ? at + groups[k + 1].words[0].start : Math.min(part.end, at + line.dur + 0.3));
+      els.push(`<div id="cap-${id}-${k + 1}" class="clip caption" data-start="${start}" data-duration="${r3(end - start)}" data-track-index="6">${esc(g.words.map((w) => w.word).join(" "))}</div>`);
+    });
+  };
   if (background) els.push(`<img id="bg" class="clip bg" src="general/background/${esc(background)}" alt="" data-start="0" data-duration="${t.total}" data-track-index="0" />`);
 
   for (const p of t.parts) {
     if (p.kind === "intro") {
       const list = chapters.map((c, i) => `<li><b>${i + 1}</b>${esc(c.title)}</li>`).join("");
       els.push(clip("intro", "card", p.start, p.end, `<div class="inner"><h1>${esc(title)}</h1><ol>${list}</ol></div>`));
+      say("intro", p, said?.intro);
       // no entrance: frame 0 is the cover the feed shows, so the title and every chapter are on it already
     } else if (p.kind === "card") {
       const c = chapters[p.chapter], n = p.chapter + 1;
       const pairs = Object.values(c.pairs || {}).map((pr) => `<li>${vs(c, pr)}</li>`).join("");
       els.push(clip(`card-${n}`, "card", p.start, p.end, `<div class="inner"><p class="num">Chapter ${n}</p><h2>${esc(c.title)}</h2><ul>${pairs}</ul></div>`));
       tl.push(`tl.from("#card-${n} .inner", { y: 50, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, ${r3(p.start)});`);
+      say(`card-${n}`, p, said?.bridges?.[p.chapter]);
     } else if (p.kind === "chapter") {
       const c = chapters[p.chapter], n = p.chapter + 1;
       els.push(`<video id="chapter-${n}" class="clip reel" src="assets/chapters/${esc(c.reel)}.mp4" data-start="${p.start}" data-media-start="0" data-duration="${r3(p.end - p.start)}" data-has-audio="true" data-track-index="1"></video>`);
@@ -81,6 +122,7 @@ export function page({ title, chapters, t, brand, background }) {
     } else if (p.kind === "outro") {
       els.push(clip("outro", "card", p.start, p.end, `<div class="inner"><h2>Thanks for watching</h2><p class="follow">Follow <span class="big">${handle}</span> for a new one every day</p></div>`));
       tl.push(`tl.from("#outro .inner", { scale: 0.9, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, ${p.start});`);
+      say("outro", p, said?.outro);
     }
   }
   els.push(clip("handle", "handle", 0, t.total, handle));
@@ -123,6 +165,8 @@ export function page({ title, chapters, t, brand, background }) {
       .card ol { list-style: none; margin: 0; padding: 0; display: inline-block; text-align: left; }
       .card ol b { display: inline-block; width: 64px; color: var(--hot); }
       .follow { font: 400 64px "Patrick Hand"; } .follow .big { font-size: 84px; }
+      .caption { left: 0; top: 860px; width: ${W}px; text-align: center; font: 400 76px "Patrick Hand"; z-index: 5;
+                 text-shadow: ${[3, 6, 10, 16].map((b) => `0 0 ${b}px #fff`).join(", ")}; }
       .handle { left: ${L.left}px; top: 990px; font: 400 58px "Patrick Hand"; }
       .ink { color: var(--ink); } .hot { color: var(--hot); }
     </style>
@@ -153,8 +197,10 @@ export function finishedVideo(root, reel) {
   return f ? join(dir, f) : null;
 }
 
-/** Builds hyperframes/<name>/index.html and output/<name>/chapters.txt from the long-form's longform.json. */
-export function build(dir) {
+/** Builds hyperframes/<name>/index.html and output/<name>/chapters.txt from the long-form's longform.json.
+ *  With --print-text it prints the lines to voice instead (what voice-take.mjs and voice-needed.mjs read). */
+export function build(dir, args = []) {
+  if (args.includes("--print-text")) { process.stdout.write(spokenText(JSON.parse(readFileSync(join(dir, "longform.json"), "utf8")).lines || {}) + "\n"); return null; }
   const root = join(dir, "..", ".."), name = basename(dir);
   const lf = JSON.parse(readFileSync(join(dir, "longform.json"), "utf8"));
   const read = (...p) => JSON.parse(readFileSync(join(root, ...p), "utf8"));
@@ -169,15 +215,22 @@ export function build(dir) {
     const dur = chapterEnd({ html: readFileSync(join(root, "hyperframes", reel, "index.html"), "utf8"), script, take: read("input", reel, "voice", "script.words.json") });
     return { reel, title: title || script.title || reel, dur, cards: script.cards, pairs: script.pairs };
   });
-  const t = timeline({ chapters, intro: CARD.intro, bridges: chapters.map(() => CARD.bridge), outro: CARD.outro });
+  // the take is used only when it says exactly the current lines (make.sh makes a new one when they change)
+  const takeFile = join(root, "input", name, "voice", "script.words.json");
+  const take = existsSync(takeFile) ? JSON.parse(readFileSync(takeFile, "utf8")) : null;
+  const text = spokenText(lf.lines || {});
+  const fresh = take && words(take.text).join(" ") === words(text).join(" ");
+  if (take && !fresh) console.warn("⚠ the voice says older lines: run make.sh to voice the new ones. Fixed card lengths for now.");
+  const said = fresh ? spoken(lf.lines, take) : null;
+  const t = timeline({ chapters, intro: said?.intro?.card ?? CARD.intro, bridges: chapters.map((_, i) => said?.bridges?.[i]?.card ?? CARD.bridge), outro: said?.outro?.card ?? CARD.outro });
   const backgrounds = readdirSync(join(root, "input", "general", "background")).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
   const background = lf.background && lf.background !== "auto" ? lf.background : backgrounds[0];
   const brandFile = join(root, "input", "general", "brand", "brand.json");
-  const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background });
+  const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background, said });
   writeFileSync(join(dir, "index.html"), html);
   mkdirSync(join(root, "output", name), { recursive: true });
   writeFileSync(join(root, "output", name, "chapters.txt"), t.list);
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  console.log(`✓ index.html  ${mmss(t.total)}  ${chapters.length} chapters  bg: ${background}  · chapters.txt in output/${name}/`);
+  console.log(`✓ index.html  ${mmss(t.total)}  ${chapters.length} chapters  bg: ${background}  ${said ? "(synced to voice)" : "(no voice yet)"}  · chapters.txt in output/${name}/`);
   return { chapters, t };
 }
