@@ -35,7 +35,7 @@ Every reel must have a finished render in `output/<reel>/`; the script names any
 |---|---|---|
 | `title` | The video's title | On the cover and every title card |
 | `chapters` | `[{reel}, …]` in order | Optional `title` per chapter, else the reel's title |
-| `voice` | `{engine, freeVoice}` | Free voice by default (the first reel's voice); `"engine": "elevenlabs"` works too |
+| `voice` | The first reel's voice settings | Same voice as the reels (ElevenLabs uses credits); `{"engine": "free", "freeVoice": "am_michael"}` for none |
 | `lines.intro` | The opening line | |
 | `lines.bridges` | One line per chapter's title card | |
 | `lines.creator` | **Empty on purpose** | The creator's own take, in their words. The review fails without it |

@@ -21,7 +21,7 @@ for f in build.mjs make.sh; do cp "$ROOT/hyperframes/_longform/$f" "$D/$f" && ch
 ln -s "../../input/$NAME" "$D/assets"      # assets/  -> input/<name> (the chapter videos are copied into chapters/)
 ln -s "../../input/general" "$D/general"   # general/ -> input/general
 ln -s "../vendor" "$D/vendor"              # local GSAP
-# drafted lines from the reels' own cards, in the voice of the first reel (its free voice, or the brand's default one).
+# drafted lines from the reels' own cards, in the voice of the first reel (ElevenLabs or free), else the free voice.
 # "creator" stays empty: it's the creator's own take, in their words (the review won't pass a long-form without it).
 ROOT="$ROOT" TITLE="$TITLE" node -e '
 const { readFileSync } = require("node:fs"), { join } = require("node:path");
@@ -36,7 +36,8 @@ const n = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "
 console.log(JSON.stringify({
   title: process.env.TITLE,
   background: "auto",
-  voice: { engine: "free", freeVoice: v.engine === "free" && v.freeVoice ? v.freeVoice : "am_michael" },
+  // the new lines in the voice of the reels (the first reel settings); a reel with none set gets the free voice
+  voice: v.engine ? v : { engine: "free", freeVoice: "am_michael" },
   chapters: reels.map((reel) => ({ reel })),
   lines: {
     intro: `${n} pairs of things people mix up, and how to tell them apart.`,
