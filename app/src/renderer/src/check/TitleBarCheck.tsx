@@ -135,6 +135,7 @@ export function TitleBarCheck(): JSX.Element {
         onCleanedUp={() => {}}
         onRefresh={() => {}}
         onNew={() => {}}
+        onLongformCreated={() => {}}
       />
       <ReelBar
         project={c.project}

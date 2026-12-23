@@ -134,6 +134,14 @@ export default function App(): JSX.Element {
     setNewKey((k) => k + 1)
   })
 
+  // New long-form made: open it — opening one with no voice yet voices its new lines and builds it (free voice)
+  const openLongform = useStable(async (name: string): Promise<void> => {
+    await vfx.loadProjects()
+    vfx.setCurrent(name)
+    setSelectedId(null)
+    pb.setTime(0)
+  })
+
   // the chat renames the new reel from its topic → follow it
   const currentRef = useRef(vfx.current)
   currentRef.current = vfx.current
@@ -276,6 +284,7 @@ export default function App(): JSX.Element {
           onCleanedUp={() => void Promise.all([vfx.loadProjects(), vfx.reload()])}
           onRefresh={refreshReels}
           onNew={newReel}
+          onLongformCreated={openLongform}
         />
         <ReelBar
           project={summary}
