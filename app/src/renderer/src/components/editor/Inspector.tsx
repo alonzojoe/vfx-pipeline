@@ -62,8 +62,12 @@ export const Inspector = memo(function Inspector({ project, media, clip, onMove,
           <dd>{project.title}</dd>
           <dt className="text-muted-foreground">Length</dt>
           <dd className="tabular font-mono">{fmt(project.duration)}</dd>
-          <dt className="text-muted-foreground">Lines</dt>
-          <dd>{project.lines.length}</dd>
+          {!project.longform && (
+            <>
+              <dt className="text-muted-foreground">Lines</dt>
+              <dd>{project.lines.length}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Background</dt>
           <dd>{project.background ?? '—'}</dd>
           <dt className="text-muted-foreground">CTA</dt>
@@ -95,7 +99,7 @@ export const Inspector = memo(function Inspector({ project, media, clip, onMove,
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <Num label="Start (s)" value={clip.start} disabled={FIXED.has(clip.track)} onCommit={(v) => onMove(clip, Math.max(0, v))} />
+          <Num label="Start (s)" value={clip.start} disabled={FIXED.has(clip.track) || project.longform} onCommit={(v) => onMove(clip, Math.max(0, v))} />
           <Num
             label="Duration (s)"
             value={clip.duration}

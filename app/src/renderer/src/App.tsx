@@ -32,7 +32,9 @@ export default function App(): JSX.Element {
   const { fps, setFps } = useFps()
   const { voiceFx, setVoiceFx } = useVoiceFx()
   // who speaks the open reel (script.json "voice.engine"); re-read after every run (project reloads)
-  const engine = useVoiceEngine(vfx.current, project)
+  const summary = vfx.projects.find((p) => p.name === vfx.current) ?? null
+  // a long-form has no script.json voice block: its voice lives in longform.json
+  const engine = useVoiceEngine(summary?.longform ? null : vfx.current, project)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // switching reels: stop and go back to the start — the old position (and the voice scheduled from it) belongs to
   // the other reel, and may even be past this one's end
@@ -83,7 +85,8 @@ export default function App(): JSX.Element {
     if (!project || project.draft || checked.current.has(project.name)) return
     checked.current.add(project.name)
     if (runs.active) return
-    if (!project.hasVoice && project.lines.length) runs.start('voice', project.name)
+    // a long-form's voice run voices its new lines (longform.json) and builds it, like a reel's
+    if (!project.hasVoice && (project.lines.length || project.longform)) runs.start('voice', project.name)
     else if (project.stale) runs.start('build', project.name)
   }, [project, runs])
   const rebuild = (): void => {
@@ -103,7 +106,6 @@ export default function App(): JSX.Element {
     setSelectedId(id)
     if (id) setTab('inspector')
   })
-  const summary = vfx.projects.find((p) => p.name === vfx.current) ?? null
   const active = runs.active?.project === vfx.current ? runs.active?.kind : undefined
   const stages: Stages = {
     script: summary?.draft ? 'todo' : summary ? 'done' : 'todo',
@@ -150,7 +152,7 @@ export default function App(): JSX.Element {
       if (runs.active) return
       const p = await window.api.getProject(name)
       // edited → new take only if the words changed; no voice yet (a failed run, an install done by hand) → make it
-      if (p.lines.length && (edited || !p.hasVoice)) runs.start('voice', name)
+      if ((p.lines.length || p.longform) && (edited || !p.hasVoice)) runs.start('voice', name)
       return
     }
     const p = await window.api.getProject(name)
@@ -333,9 +335,10 @@ export default function App(): JSX.Element {
           selectedId={selectedId}
           onSeek={pb.setTime}
           onSelect={select}
-          onMove={move}
-          onDropMedia={dropMedia}
-          onDelete={remove}
+          // a long-form's builder doesn't read overrides.json: its timeline is view-only
+          onMove={project?.longform ? undefined : move}
+          onDropMedia={project?.longform ? undefined : dropMedia}
+          onDelete={project?.longform ? undefined : remove}
         />
         <RunConsole
           run={runs.last}
