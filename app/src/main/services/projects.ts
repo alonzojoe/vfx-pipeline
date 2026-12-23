@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { ProjectDetail, ProjectSummary } from '../../shared/types'
 import { inside, vfxUrl } from './paths'
 import { parseComposition } from './timeline'
+import { loginShell, q } from './shell'
 
 type Script = { title?: string; lines?: { text: string; react?: string; cta?: boolean }[]; [k: string]: unknown }
 
@@ -148,6 +149,25 @@ export function createProject(root: string, base = 'new-reel'): string {
   if (settings) script = { ...readJson<Script>(settings, {}), title: 'New reel', background: 'auto', pairs: {}, cards: {}, lines: [] }
   writeFileSync(join(dir, 'script.json'), JSON.stringify(script, null, 2) + '\n')
   return name
+}
+
+/**
+ * "New long-form": scripts/new-longform.sh "<title>" <reel> <reel>… makes hyperframes/<name>/ from finished reels (in
+ * order). Resolves with the new project's name; rejects with the script's own message (no render yet, name taken…).
+ */
+export function createLongform(root: string, title: string, reels: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const p = loginShell(`./scripts/new-longform.sh ${[title, ...reels].map(q).join(' ')}`, { cwd: root })
+    let out = ''
+    p.stdout?.on('data', (s: string) => (out += s))
+    p.stderr?.on('data', (s: string) => (out += s))
+    p.on('error', (e) => reject(e))
+    p.on('close', (code) => {
+      const name = /✓ hyperframes\/([\w-]+)/.exec(out)?.[1]
+      if (code === 0 && name) resolve(name)
+      else reject(new Error(out.trim().split('\n').pop() || `new-longform.sh failed (${code})`))
+    })
+  })
 }
 
 /** After a build: put the background + CTA the build picked into the reel's TOPICS.md row (new reels log "auto"). */

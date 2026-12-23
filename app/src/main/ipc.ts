@@ -5,7 +5,7 @@ import type { AppInfo, Fps, Overrides, RunKind, ThemeSource, Usage, VoiceEngine,
 import { importFiles, mediaLibrary } from './services/media'
 import { readOverrides, writeOverrides } from './services/overrides'
 import { inside, projectName } from './services/paths'
-import { createProject, getProject, listProjects, setLineReaction } from './services/projects'
+import { createLongform, createProject, getProject, listProjects, setLineReaction } from './services/projects'
 import { getFps, getRoot, getTheme, setFps, setRoot, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { hasClaude } from './services/shell'
@@ -128,6 +128,12 @@ export function registerIpc(win: () => BrowserWindow | null): void {
   ipcMain.handle('reel:scanDelete', (_e, name: string) => scanReel(need(), projectName(name)))
   ipcMain.handle('reel:delete', (_e, name: string) => deleteReel(need(), projectName(name)))
   ipcMain.handle('projects:create', () => createProject(need()))
+  // New long-form: a title + 2 or more reels in order; new-longform.sh checks each one has a finished render
+  ipcMain.handle('projects:createLongform', (_e, title: unknown, reels: unknown) => {
+    if (typeof title !== 'string' || !/[a-z0-9]/i.test(title) || title.length > 80) throw new Error('Give the long-form a title')
+    if (!Array.isArray(reels) || reels.length < 2) throw new Error('Pick at least 2 reels')
+    return createLongform(need(), title.trim(), reels.map(projectName))
+  })
   ipcMain.handle('projects:get', (_e, name: string) => getProject(need(), projectName(name)))
   ipcMain.handle('projects:originality', (_e, name: string) => checkOriginality(need(), projectName(name)))
   ipcMain.handle('projects:watch', (_e, name: string) => watchProject(win, projectName(name)))
