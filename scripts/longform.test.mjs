@@ -84,6 +84,10 @@ const { html: vp } = page({ title: "Two", chapters: [chapters[0]], t: voiced, br
 assert.match(vp, /<audio id="say-intro" src="assets\/voice\/script.mp3" data-start="0.2" data-media-start="0.05" data-duration="1.15"/);
 assert.match(vp, /<audio id="say-outro" [^>]*data-start="44.2"/);   // the outro card starts at 1.65 + 1.85 + 40.5 = 44, its line 0.2 s in
 assert.match(vp, /class="clip caption" data-start="0.25" [^>]*>Two mix-ups today\.</);
+// the outro shows the creator's take as a tile, not only says it
+const { html: withTake } = page({ title: "Two", chapters: [chapters[0]], t: voiced, brand, said, creator: "My take: read the label." });
+assert.match(withTake, /<p class="num">My take<\/p><p class="take">read the label\.<\/p>/);
+assert.doesNotMatch(vp, /class="take"/);
 const vids = [...vp.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(new Set(vids).size, vids.length, "every id is unique with the voice too");
 

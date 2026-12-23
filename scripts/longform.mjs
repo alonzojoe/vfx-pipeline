@@ -72,7 +72,7 @@ const L = { reelW: 540, reelH: 960, reelTop: 60, sideW: 520, left: 80, right: W 
 L.reelLeft = (W - L.reelW) / 2;
 
 /** The long-form's page: one paused GSAP timeline, every clip timed from `timeline()`. */
-export function page({ title, chapters, t, brand, background, said }) {
+export function page({ title, chapters, t, brand, background, said, creator }) {
   const hot = brand?.colors?.hot || COLORS.orange;
   const handle = (brand?.parts || [[brand?.handle || "", "hot"]]).map(([s, c]) => `<span class="${c === "ink" ? "ink" : "hot"}">${esc(s)}</span>`).join("");
   const vs = (c, pair) => `${esc(c.cards?.[pair.left]?.label ?? pair.left)} <i>vs</i> ${esc(c.cards?.[pair.right]?.label ?? pair.right)}`;
@@ -121,7 +121,8 @@ export function page({ title, chapters, t, brand, background, said }) {
       tl.push(`tl.from("#chapter-${n}", { scale: 0.9, opacity: 0, duration: 0.4, ease: "power2.out" }, ${p.start});`);
       tl.push(`tl.from(${JSON.stringify(facts ? [`#side-${n}`, `#facts-${n}`] : [`#side-${n}`])}, { y: 30, opacity: 0, duration: 0.4, stagger: 0.1 }, ${r3(p.start + 0.1)});`);
     } else if (p.kind === "outro") {
-      els.push(clip("outro", "card", p.start, p.end, `<div class="inner"><h2>Thanks for watching</h2><p class="follow">Follow <span class="big">${handle}</span> for a new one every day</p></div>`));
+      const take = creator ? `<div class="tile"><p class="num">My take</p><p class="take">${esc(creator.replace(/^my take:\s*/i, ""))}</p></div>` : "";
+      els.push(clip("outro", "card", p.start, p.end, `<div class="inner">${take}<h2>Thanks for watching</h2><p class="follow">Follow <span class="big">${handle}</span> for a new one every day</p></div>`));
       tl.push(`tl.from("#outro .inner", { scale: 0.9, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, ${p.start});`);
       say("outro", p, said?.outro);
     }
@@ -165,6 +166,9 @@ export function page({ title, chapters, t, brand, background, said }) {
       .card li { font: 400 60px "Patrick Hand"; margin: 6px 0; }
       .card ol { list-style: none; margin: 0; padding: 0; display: inline-block; text-align: left; }
       .card ol b { display: inline-block; width: 64px; color: var(--hot); }
+      .tile { display: inline-block; max-width: 1300px; margin: 0 0 50px; padding: 26px 50px; background: #fff; border: 6px solid var(--ink);
+              border-radius: 28px; box-shadow: 12px 12px 0 var(--ink); }
+      .tile .num { margin: 0 0 6px; } .take { margin: 0; font-size: 64px; font-weight: 600; line-height: 1.15; }
       .follow { font: 400 64px "Patrick Hand"; } .follow .big { font-size: 84px; }
       .caption { left: 0; top: 860px; width: ${W}px; text-align: center; font: 400 76px "Patrick Hand"; z-index: 5;
                  text-shadow: ${[3, 6, 10, 16].map((b) => `0 0 ${b}px #fff`).join(", ")}; }
@@ -227,7 +231,7 @@ export function build(dir, args = []) {
   const backgrounds = readdirSync(join(root, "input", "general", "background")).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
   const background = lf.background && lf.background !== "auto" ? lf.background : backgrounds[0];
   const brandFile = join(root, "input", "general", "brand", "brand.json");
-  const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background, said });
+  const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background, said, creator: lf.lines?.creator });
   writeFileSync(join(dir, "index.html"), html);
   mkdirSync(join(root, "output", name), { recursive: true });
   writeFileSync(join(root, "output", name, "chapters.txt"), t.list);
