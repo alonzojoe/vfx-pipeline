@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Long-forms: one 16:9 video (1920×1080) made from finished reels, each one a chapter (spec 0005, docs/long-form.md).
 // A long-form's own build.mjs and make.sh (copied from hyperframes/_longform/) call into this file.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const num = (tag, attr) => Number((tag.match(new RegExp(`${attr}="([\\d.]+)"`)) || [])[1]);
@@ -59,7 +61,7 @@ export function page({ title, chapters, t, brand, background }) {
     if (p.kind === "intro") {
       const list = chapters.map((c, i) => `<li><b>${i + 1}</b>${esc(c.title)}</li>`).join("");
       els.push(clip("intro", "card", p.start, p.end, `<div class="inner"><h1>${esc(title)}</h1><ol>${list}</ol></div>`));
-      tl.push(`tl.from("#intro ol li", { x: -40, opacity: 0, duration: 0.4, stagger: 0.12, ease: "power2.out" }, ${r3(p.start + 0.3)});`);
+      // no entrance: frame 0 is the cover the feed shows, so the title and every chapter are on it already
     } else if (p.kind === "card") {
       const c = chapters[p.chapter], n = p.chapter + 1;
       const pairs = Object.values(c.pairs || {}).map((pr) => `<li>${vs(c, pr)}</li>`).join("");
@@ -139,4 +141,43 @@ export function page({ title, chapters, t, brand, background }) {
 </html>
 `;
   return { html };
+}
+
+// fixed card lengths until the new lines are voiced
+const CARD = { intro: 4, bridge: 2.5, outro: 5 };
+
+/** A reel's one finished video in output/<reel>/ (any of the three names a render or finalize gives it). */
+export function finishedVideo(root, reel) {
+  const dir = join(root, "output", reel);
+  const f = existsSync(dir) && readdirSync(dir).find((n) => new RegExp(`^${reel}-(final_edit|final-edit|FINAL)\\.mp4$`).test(n));
+  return f ? join(dir, f) : null;
+}
+
+/** Builds hyperframes/<name>/index.html and output/<name>/chapters.txt from the long-form's longform.json. */
+export function build(dir) {
+  const root = join(dir, "..", ".."), name = basename(dir);
+  const lf = JSON.parse(readFileSync(join(dir, "longform.json"), "utf8"));
+  const read = (...p) => JSON.parse(readFileSync(join(root, ...p), "utf8"));
+  const store = join(root, "input", name, "chapters");
+  mkdirSync(store, { recursive: true });
+  const chapters = lf.chapters.map(({ reel, title }) => {
+    const video = finishedVideo(root, reel);
+    if (!video) throw new Error(`${reel} has no finished render in output/${reel}/: make and review it first`);
+    const copy = join(store, `${reel}.mp4`);
+    if (!existsSync(copy) || statSync(copy).size !== statSync(video).size || statSync(copy).mtimeMs < statSync(video).mtimeMs) copyFileSync(video, copy);
+    const script = read("hyperframes", reel, "script.json");
+    const dur = chapterEnd({ html: readFileSync(join(root, "hyperframes", reel, "index.html"), "utf8"), script, take: read("input", reel, "voice", "script.words.json") });
+    return { reel, title: title || script.title || reel, dur, cards: script.cards, pairs: script.pairs };
+  });
+  const t = timeline({ chapters, intro: CARD.intro, bridges: chapters.map(() => CARD.bridge), outro: CARD.outro });
+  const backgrounds = readdirSync(join(root, "input", "general", "background")).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
+  const background = lf.background && lf.background !== "auto" ? lf.background : backgrounds[0];
+  const brandFile = join(root, "input", "general", "brand", "brand.json");
+  const { html } = page({ title: lf.title, chapters, t, brand: existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : null, background });
+  writeFileSync(join(dir, "index.html"), html);
+  mkdirSync(join(root, "output", name), { recursive: true });
+  writeFileSync(join(root, "output", name, "chapters.txt"), t.list);
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  console.log(`✓ index.html  ${mmss(t.total)}  ${chapters.length} chapters  bg: ${background}  · chapters.txt in output/${name}/`);
+  return { chapters, t };
 }
