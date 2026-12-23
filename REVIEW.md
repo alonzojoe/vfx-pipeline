@@ -85,6 +85,8 @@ Nothing gets published (or sent to Joe as "final") until this passes.
 ## Known past bugs (don't repeat)
 | Bug | Cause | Fix |
 |---|---|---|
+| True peak −0.9 dBTP after render (4-min long-form) | The AAC encode after loudnorm (TP −1.5) adds up to ~0.6 dB of peaks | `render.sh` measures the encoded file and lowers it once with plain gain (a second loudnorm pass turns dynamic and adds peaks) |
+| Long-form asked to like/follow inside chapters | Each reel's mid-reel `ctaChip` line came along with its chapter | Chapters cut out ctaChip lines as well as the closing call (`chapterCuts`) |
 | Card title touching the card ("Salary": the y tail on the border) | Label row = font line-height, no gap | Label row 96px + 16px gap (`labelH: 112`) |
 | Eyes jump from the caption (top) down to the cards and Joe | Caption at y 200 | Caption in the middle, between the cards and Joe (y ≈908); cards from y 200 so titles stay out of the top app UI |
 | Doubled arrow (black ↗ + orange) | Sticker art had a doodle arrow | Doodles removed from pointing stickers; only the drawn arrow is allowed |

@@ -75,6 +75,8 @@ const api = {
   checkOriginality: (name: string): Promise<Originality | null> => ipcRenderer.invoke('projects:originality', name),
   /** + New reel: creates and returns the draft project name (new-reel, new-reel-2, …) */
   createProject: (): Promise<string> => ipcRenderer.invoke('projects:create'),
+  /** New long-form: runs scripts/new-longform.sh with the title and the reels in order; returns the new project's name */
+  createLongform: (title: string, reels: string[]): Promise<string> => ipcRenderer.invoke('projects:createLongform', title, reels),
   watchProject: (name: string): Promise<void> => ipcRenderer.invoke('projects:watch', name),
   onProjectChanged: (cb: (name: string) => void): (() => void) => on('project:changed', cb),
   setLineReaction: (name: string, line: number, react: string): Promise<void> =>

@@ -10,18 +10,23 @@ const unescape = (s: string): string =>
 const fileName = (src: string): string => decodeURIComponent(src.split('/').pop() ?? src).replace(/\.\w+$/, '')
 const title = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
-export type ParsedComposition = { duration: number; clips: Clip[]; background: string | null }
+/** width × height = the composition's frame (data-width/data-height on its root): 1080×1920 for a reel, 1920×1080 for a long-form */
+export type ParsedComposition = { duration: number; clips: Clip[]; background: string | null; width: number; height: number }
 
 /** Read the clips of a generated HyperFrames index.html (build.mjs output) into timeline tracks. */
 export function parseComposition(html: string): ParsedComposition {
   let duration = 0
   let background: string | null = null
+  let width = 1080
+  let height = 1920
   const clips: Clip[] = []
   const tagRe = /<(div|img|svg|audio|video)\b([^>]*)>/g
   for (const m of html.matchAll(tagRe)) {
     const a = attrsOf(m[2])
     if (a['data-composition-id']) {
       duration = Number(a['data-duration']) || 0
+      width = Number(a['data-width']) || width
+      height = Number(a['data-height']) || height
       continue
     }
     const id = a.id
@@ -90,5 +95,5 @@ export function parseComposition(html: string): ParsedComposition {
     if (r) c.line = r.line
   }
   if (!duration) duration = clips.reduce((t, c) => Math.max(t, c.start + c.duration), 0)
-  return { duration, clips, background }
+  return { duration, clips, background, width, height }
 }

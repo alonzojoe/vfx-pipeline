@@ -1,10 +1,14 @@
 import type { BrowserWindow } from 'electron'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import type { ChatEvent } from '../../shared/types'
 import { loginShell, q, stopShell } from './shell'
 import { noteClaudeLine } from './usageStore'
+
+// same rule as projects.ts and voice-needed.mjs: a script.json makes it a reel, even next to a longform.json
+const isLongform = (root: string, project: string): boolean =>
+  !existsSync(join(root, 'hyperframes', project, 'script.json')) && existsSync(join(root, 'hyperframes', project, 'longform.json'))
 
 /** A reel made with "+ New reel" has a script.json with no lines yet. */
 function isDraft(root: string, project: string): boolean {
@@ -97,7 +101,9 @@ export function sendChat(win: BrowserWindow, root: string, message: string, proj
     ? message
     : isDraft(root, project)
       ? newReelPrompt(project, message)
-      : `[vfx Studio — open project: ${project} (hyperframes/${project}). Joe is asking for a revision. Change script.json / build.mjs / overrides.json with your Edit/Write tools only. A like/follow CTA in the middle = a short line (≤ 6 words) with "ctaChip": "like" | "follow"; the closing CTA line shows its chip automatically. If Joe gives his own take or story, put it verbatim in the Joe's tip line and delete its \"joeDraft\" flag. After changing the script, run node scripts/originality.mjs ${project} and fix any ✗ (YouTube's repetitive-content rules). Don't build, voice or render: when you finish, the app rebuilds by itself and makes a new voice take only if the spoken words changed — say so in one line if your change alters the words (with ElevenLabs it costs voice credits; the free voice is free). Keep script.json \"voice\" as it is unless Joe asks to switch the voice (\"engine\": \"elevenlabs\" | \"free\", \"freeVoice\": a Kokoro English voice id — am_*/bm_* US/UK men, af_*/bf_* US/UK women, e.g. am_michael, af_bella, bm_george). Don't commit.]\n\n${message}`
+      : isLongform(root, project)
+        ? `[vfx Studio — open long-form: ${project} (hyperframes/${project}/longform.json; docs/long-form.md). Joe is asking for a revision. Change longform.json with your Edit/Write tools only — never the chapters' reels. Don't build, voice or render: when you finish, the app rebuilds by itself and voices the new lines only if their words changed (the free voice is free). Don't commit.]\n\n${message}`
+        : `[vfx Studio — open project: ${project} (hyperframes/${project}). Joe is asking for a revision. Change script.json / build.mjs / overrides.json with your Edit/Write tools only. A like/follow CTA in the middle = a short line (≤ 6 words) with "ctaChip": "like" | "follow"; the closing CTA line shows its chip automatically. If Joe gives his own take or story, put it verbatim in the Joe's tip line and delete its \"joeDraft\" flag. After changing the script, run node scripts/originality.mjs ${project} and fix any ✗ (YouTube's repetitive-content rules). Don't build, voice or render: when you finish, the app rebuilds by itself and makes a new voice take only if the spoken words changed — say so in one line if your change alters the words (with ElevenLabs it costs voice credits; the free voice is free). Keep script.json \"voice\" as it is unless Joe asks to switch the voice (\"engine\": \"elevenlabs\" | \"free\", \"freeVoice\": a Kokoro English voice id — am_*/bm_* US/UK men, af_*/bf_* US/UK women, e.g. am_michael, af_bella, bm_george). Don't commit.]\n\n${message}`
   const args = [
     'claude -p',
     q(prompt),

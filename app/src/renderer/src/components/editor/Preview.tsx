@@ -7,9 +7,6 @@ import { fmt } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useTime, type Clock } from '@/hooks/usePlayback'
 
-const W = 1080
-const H = 1920
-
 type Props = {
   project: ProjectDetail | null
   loading: boolean
@@ -70,7 +67,8 @@ export const Preview = memo(function Preview({ project, loading, error, clock, p
   const [isFullscreen, setIsFullscreen] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const [scale, setScale] = useState(0.25)
+  // the panel's free space; the frame (reel 9:16, long-form 16:9 — from the composition) is fitted into it
+  const [room, setRoom] = useState({ width: 0, height: 0 })
   const [ready, setReady] = useState(false)
   const [safe, setSafe] = useState(true)
   const [final, setFinal] = useState(false)
@@ -80,7 +78,7 @@ export const Preview = memo(function Preview({ project, loading, error, clock, p
     if (!el) return
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect
-      setScale(Math.max(0.05, Math.min((width - 32) / W, (height - 32) / H)))
+      setRoom({ width, height })
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -118,15 +116,22 @@ export const Preview = memo(function Preview({ project, loading, error, clock, p
     else panel.current?.requestFullscreen().catch((e) => console.warn('full screen refused:', e))
   }
 
+  const W = project?.width ?? 1080
+  const H = project?.height ?? 1920
+  const scale = room.width ? Math.max(0.05, Math.min((room.width - 32) / W, (room.height - 32) / H)) : 0.25
   const w = W * scale
   const h = H * scale
+  // the Shorts/Reels UI zones only exist on a 9:16 reel
+  const vertical = H > W
 
   return (
     <main ref={panel} aria-label="Preview" className="flex min-w-0 flex-1 flex-col bg-background">
       <FollowPlayhead clock={clock} frame={frame} video={video} ready={ready} final={final} playing={playing} />
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-subtle px-3.5 text-xs text-muted-foreground">
         <span className="font-semibold text-foreground">Preview</span>
-        <span>1080 × 1920 · {fps} fps</span>
+        <span>
+          {W} × {H} · {fps} fps
+        </span>
         <div className="flex-1" />
         {project?.finalUrl && (
           <label className="flex items-center gap-2">
@@ -134,10 +139,12 @@ export const Preview = memo(function Preview({ project, loading, error, clock, p
             Rendered
           </label>
         )}
-        <label className="flex items-center gap-2">
-          <Switch checked={safe} onCheckedChange={setSafe} aria-label="Show safe zones" />
-          Safe zones
-        </label>
+        {vertical && (
+          <label className="flex items-center gap-2">
+            <Switch checked={safe} onCheckedChange={setSafe} aria-label="Show safe zones" />
+            Safe zones
+          </label>
+        )}
       </div>
 
       <div ref={box} className="relative flex min-h-0 flex-1 items-center justify-center">
@@ -172,7 +179,7 @@ export const Preview = memo(function Preview({ project, loading, error, clock, p
                 style={{ width: W, height: H, transform: `scale(${scale})` }}
               />
             )}
-            {safe && (
+            {safe && vertical && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                 {/* platform UI zones from REVIEW.md: top 200px, bottom 350px, right 120px between y 1000–1700 */}
                 <div className="absolute inset-x-0 top-0 border-b border-dashed border-primary bg-primary/15" style={{ height: 200 * scale }} />

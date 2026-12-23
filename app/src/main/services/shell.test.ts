@@ -16,7 +16,10 @@ async function main(): Promise<void> {
   const [pid] = (await once(run.stdout!, 'data')) as [string]
   stopShell(run)
   await once(run, 'close') // closes only when nothing holds its output any more
-  assert.throws(() => process.kill(Number(pid), 0), 'still running after Stop')
+  // a killed child whose shell died first is reaped by launchd a moment later: until then kill(pid, 0) still finds it
+  const alive = (): boolean => { try { process.kill(Number(pid), 0); return true } catch { return false } }
+  for (let i = 0; i < 40 && alive(); i++) await new Promise((r) => setTimeout(r, 25))
+  assert.ok(!alive(), 'still running after Stop')
 
   console.log('shell ✓')
 }

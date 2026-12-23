@@ -33,11 +33,16 @@ export type ProjectSummary = {
   hasFinal: boolean
   /** a reel made with "+ New reel" that has no script lines yet */
   draft: boolean
+  /** a long-form (longform.json): finished reels as chapters of one 16:9 video — no script lines, no voice picker */
+  longform: boolean
   updatedAt: number
 }
 
 export type ProjectDetail = ProjectSummary & {
   duration: number
+  /** the composition's frame (its data-width/data-height): 1080×1920 for a reel, 1920×1080 for a long-form */
+  width: number
+  height: number
   background: string | null
   cta: string | null
   clips: Clip[]

@@ -78,7 +78,8 @@ export const ReelBar = memo(function ReelBar({ project, stages, busy, onReview, 
       <div className="min-w-0 flex-1" />
 
       <div className="flex shrink-0 items-center gap-2" aria-label="Voice">
-        <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />
+        {/* a long-form's voice is set in its longform.json (the free voice by default) — no picker here */}
+        {!project?.longform && <VoiceEngineSwitch info={voice} hasVoice={!!project?.hasVoice} disabled={!!busy || !project} onUse={onVoiceEngine} openSignal={voiceOpen} onRegenerate={onRegenerateVoice} canVoice={canVoice} />}
         <VoiceFxSwitch value={voiceFx} onChange={onVoiceFx} disabled={!!busy} />
       </div>
       <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
