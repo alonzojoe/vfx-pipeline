@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { check as originality } from "./originality.mjs";
+import { checks as longformChecks, finishedVideo } from "./longform.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [project, videoArg] = process.argv.slice(2);
@@ -22,6 +23,9 @@ const name = basename(video, ".mp4");
 const revDir = join(outDir, "review", name); mkdirSync(revDir, { recursive: true });
 const sh = (cmd, args) => spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const rows = [];
+// a long-form (longform.json) is 16:9 and 3 to 8 minutes; a reel is 9:16 and 15 to 60 s
+const lfFile = join(ROOT, "hyperframes", project, "longform.json");
+const lf = existsSync(lfFile) ? JSON.parse(readFileSync(lfFile, "utf8")) : null;
 const check = (ok, label, detail) => rows.push(`| ${ok === true ? "✅" : ok === "warn" ? "⚠️" : "❌"} | ${label} | ${detail} |`);
 
 // ---- specs
@@ -29,11 +33,13 @@ const probe = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_streams"
 const v = probe.streams.find((s) => s.codec_type === "video"), a = probe.streams.find((s) => s.codec_type === "audio");
 const dur = Number(probe.format.duration);
 const [fn, fd] = (v?.r_frame_rate || "0/1").split("/").map(Number); const fps = fd ? fn / fd : 0;
-check(v?.width === 1080 && v?.height === 1920, "Resolution 1080×1920 (9:16)", `${v?.width}×${v?.height}`);
+if (lf) check(v?.width === 1920 && v?.height === 1080, "Resolution 1920×1080 (16:9 long-form)", `${v?.width}×${v?.height}`);
+else check(v?.width === 1080 && v?.height === 1920, "Resolution 1080×1920 (9:16)", `${v?.width}×${v?.height}`);
 check([30, 60].some((f) => Math.abs(fps - f) < 0.1) ? true : "warn", "Frame rate 30 or 60 fps", fps.toFixed(2));
 check(v?.codec_name === "h264", "Video codec H.264", v?.codec_name);
 check(!!a && a.codec_name === "aac", "Audio track AAC", a ? a.codec_name : "MISSING");
-check(dur >= 15 && dur <= 60 ? true : "warn", "Length 15–60s (Shorts/Reels)", `${dur.toFixed(1)}s`);
+if (lf) check(dur >= 180 && dur <= 480 ? true : "warn", "Length 3–8 min (long-form watch time)", `${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, "0")}`);
+else check(dur >= 15 && dur <= 60 ? true : "warn", "Length 15–60s (Shorts/Reels)", `${dur.toFixed(1)}s`);
 
 // ---- loudness
 const lr = sh("ffmpeg", ["-hide_banner", "-nostats", "-i", video, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]).stderr;
@@ -53,14 +59,15 @@ check(gaps.length ? "warn" : true, "No dead air > 0.8s mid-video", gaps.length ?
 // (ink, colour, the hook headline and scene) in the top part, above the sticker: paper texture alone scores ~0%.
 // The hurricane reel before the frame-0 fix scored 0% (empty paper + a small sticker); with the headline + scene 28%.
 const hookFrame = (t) => {
-  const r = spawnSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", video, "-frames:v", "1", "-vf", "crop=1080:1000:0:0,scale=108:100", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
+  // a reel: the top 1000 px, above the sticker; a long-form: the whole 16:9 frame (its cover is the title card)
+  const r = spawnSync("ffmpeg", ["-v", "error", "-ss", String(t), "-i", video, "-frames:v", "1", "-vf", lf ? "scale=108:100" : "crop=1080:1000:0:0,scale=108:100", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
   const px = r.stdout; if (!px || px.length < 108 * 100 * 3) return null;
   let on = 0;
   for (let i = 0; i < px.length; i += 3) { const hi = Math.max(px[i], px[i + 1], px[i + 2]), lo = Math.min(px[i], px[i + 1], px[i + 2]); if (hi - lo > 50 || hi < 110) on++; }
   return Math.round((on / (px.length / 3)) * 100);
 };
 const f0 = hookFrame(0);
-check(f0 == null ? "warn" : f0 >= 8 ? true : false, "Hook on screen at frame 0 (the cover + swipe moment)", f0 == null ? "could not read frame 0" : `${f0}% of the top 1000px is content (needs ≥ 8%: headline + hook scene, not empty paper)`);
+check(f0 == null ? "warn" : f0 >= 8 ? true : false, lf ? "Title on screen at frame 0 (the cover)" : "Hook on screen at frame 0 (the cover + swipe moment)", f0 == null ? "could not read frame 0" : `${f0}% of ${lf ? "the frame" : "the top 1000px"} is content (needs ≥ 8%: ${lf ? "title and chapter list" : "headline + hook scene"}, not empty paper)`);
 
 // ---- beats from the edit (line starts, actions) + voice seams
 const html = join(ROOT, "hyperframes", project, "index.html");
@@ -71,9 +78,11 @@ if (existsSync(html)) {
   beats = [...attr(/id="react-\d+"[^>]*data-start="([\d.]+)"/g).map((t) => t + 0.6),
            ...attr(/id="sfx-\d+-(?:ding|correct)"[^>]*data-start="([\d.]+)"/g).map((t) => t + 0.45)];
   seams = attr(/id="voice-(?:[2-9]|\d\d+)"[^>]*data-start="([\d.]+)"/g);
+  // a long-form's joins: every card and every chapter start is a cut between two sounds
+  if (lf) { seams = attr(/id="(?:chapter|card)-\d+"[^>]*data-start="([\d.]+)"/g); beats = attr(/id="(?:card-\d+|chapter-\d+|outro)"[^>]*data-start="([\d.]+)"/g).map((t) => t + 0.6); }
 }
 beats = [...new Set(beats.map((t) => Math.min(dur - 0.05, Math.round(t * 10) / 10)))].sort((x, y) => x - y);
-check(seams.length ? "warn" : true, "Voice seams to listen to (pause cuts)", seams.length ? seams.map((t) => `${t.toFixed(2)}s`).join(", ") : "none (one continuous take)");
+check(seams.length ? "warn" : true, lf ? "Joins to listen to (card ↔ chapter)" : "Voice seams to listen to (pause cuts)", seams.length ? seams.map((t) => `${t.toFixed(2)}s`).join(", ") : "none (one continuous take)");
 
 // ---- frame sheets
 function sheet(times, file, cols) {
@@ -97,6 +106,12 @@ const okB = sheet(beats, join(revDir, "beats.jpg"), 6);
 // ---- originality (YouTube's repetitive / mass-produced rules) — same check render.sh runs before exporting
 let orig = null;
 try { orig = existsSync(join(ROOT, "hyperframes", project, "script.json")) ? originality(project) : null; } catch { orig = null; }
+if (lf) {
+  const listFile = join(outDir, "chapters.txt");
+  const results = longformChecks({ lf, list: existsSync(listFile) ? readFileSync(listFile, "utf8") : "", total: dur,
+    missing: lf.chapters.map((c) => c.reel).filter((r) => !finishedVideo(ROOT, r)) });
+  orig = { results, pass: results.every((o) => o.level !== "fail"), compared: lf.chapters.length, prev: null };
+}
 const icon = { ok: "✅", warn: "⚠️", fail: "❌" };
 const origRows = orig
   ? orig.results.map((o) => `| ${icon[o.level]} | ${o.rule} | ${o.msg.replace(/\|/g, "/")} |`)
@@ -116,7 +131,7 @@ Video: \`${relative(ROOT, video)}\` · ${dur.toFixed(1)}s · reviewed ${new Date
 ${rows.join("\n")}
 
 ## Originality — YouTube's repetitive / mass-produced content rules
-Compared with ${orig ? orig.compared : 0} earlier reels${orig?.prev ? ` (previous: ${orig.prev})` : ""}. ❌ = would break a rule, ⚠️ = too close to an earlier reel.
+${lf ? `A long-form of ${orig.compared} reels: its chapters, its reels and the creator's own take.` : `Compared with ${orig ? orig.compared : 0} earlier reels${orig?.prev ? ` (previous: ${orig.prev})` : ""}.`} ❌ = would break a rule, ⚠️ = ${lf ? "worth a look" : "too close to an earlier reel"}.
 | | Rule | Result |
 |---|---|---|
 ${origRows.join("\n")}
