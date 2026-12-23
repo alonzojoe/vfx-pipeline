@@ -128,10 +128,10 @@ export function registerIpc(win: () => BrowserWindow | null): void {
   ipcMain.handle('reel:scanDelete', (_e, name: string) => scanReel(need(), projectName(name)))
   ipcMain.handle('reel:delete', (_e, name: string) => deleteReel(need(), projectName(name)))
   ipcMain.handle('projects:create', () => createProject(need()))
-  // New long-form: a title + 2 or more reels in order; new-longform.sh checks each one has a finished render
+  // New long-form: a title + 3 or more reels (YouTube shows chapters only from 3) in order; new-longform.sh checks each one has a finished render
   ipcMain.handle('projects:createLongform', (_e, title: unknown, reels: unknown) => {
     if (typeof title !== 'string' || !/[a-z0-9]/i.test(title) || title.length > 80) throw new Error('Give the long-form a title')
-    if (!Array.isArray(reels) || reels.length < 2) throw new Error('Pick at least 2 reels')
+    if (!Array.isArray(reels) || reels.length < 3) throw new Error('Pick at least 3 reels')
     return createLongform(need(), title.trim(), reels.map(projectName))
   })
   ipcMain.handle('projects:get', (_e, name: string) => getProject(need(), projectName(name)))

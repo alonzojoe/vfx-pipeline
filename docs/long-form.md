@@ -56,7 +56,7 @@ the chapter list to paste into the YouTube description.
 
 ## In vfx Studio
 
-- **New long-form…** (the ▾ beside New reel): tick 2 or more reels with a finished render (4–6 suggested), put them
+- **New long-form…** (the ▾ beside New reel): tick 3 or more reels with a finished render (4–6 suggested), put them
   in order, give a title. It runs `new-longform.sh` and opens the long-form.
 - A long-form is listed in the reel picker as "long-form", previews at 16:9, and Export and Review run it like a reel.
 - Reel-only controls (voice picker, timeline moves, the inspector's lines) are hidden: a long-form is edited in

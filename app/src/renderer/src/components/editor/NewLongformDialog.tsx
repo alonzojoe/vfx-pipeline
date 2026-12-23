@@ -41,7 +41,7 @@ export function NewLongformDialog({ projects, onClose, onCreated }: Props): JSX.
       ;[next[i], next[i + by]] = [next[i + by], next[i]]
       return next
     })
-  const ok = picked.length >= 2 && /[a-z0-9]/i.test(title)
+  const ok = picked.length >= 3 && /[a-z0-9]/i.test(title)
 
   const make = async (): Promise<void> => {
     setWorking(true)
@@ -63,7 +63,7 @@ export function NewLongformDialog({ projects, onClose, onCreated }: Props): JSX.
             <Film className="h-5 w-5 text-primary" aria-hidden="true" />
             New long-form
           </h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">One 16:9 video made from your finished reels, one chapter each. Pick 4 to 6 (at least 2).</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">One 16:9 video made from your finished reels, one chapter each. Pick 4 to 6 (at least 3: YouTube shows chapters only from 3).</p>
         </div>
 
         <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export function NewLongformDialog({ projects, onClose, onCreated }: Props): JSX.
             Cancel
           </Button>
           <Button disabled={!ok || working} onClick={() => void make()}>
-            {working ? 'Making…' : picked.length < 2 ? 'Pick at least 2 reels' : `Make long-form · ${picked.length} chapters`}
+            {working ? 'Making…' : picked.length < 3 ? 'Pick at least 3 reels' : `Make long-form · ${picked.length} chapters`}
           </Button>
         </div>
       </div>

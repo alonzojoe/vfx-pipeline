@@ -3,7 +3,8 @@
 #   ./scripts/new-longform.sh "Nature's mix-ups" venom-poison-antivenom lightning-thunder-static-current snow-frost-ice-crystal
 # Every reel needs its finished render in output/<reel>/. Then: hyperframes/<name>/make.sh
 source "$(dirname "$0")/_project.sh"
-[ $# -ge 3 ] || { echo "usage: new-longform.sh <title> <reel> <reel> [reel…]   (2 reels or more, in order)"; exit 1; }
+# 3 reels or more: YouTube shows a chapter list only with 3 chapters or more (the review fails below that)
+[ $# -ge 4 ] || { echo "usage: new-longform.sh <title> <reel> <reel> <reel> [reel…]   (3 reels or more, in order)"; exit 1; }
 TITLE="$1"; shift
 NAME="$(slugify "$TITLE")"
 [ -n "$NAME" ] && [ "$NAME" != "general" ] || { echo "invalid name"; exit 1; }
