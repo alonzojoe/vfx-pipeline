@@ -91,7 +91,8 @@ YouTube pays for original, authored content and refuses "content that looks like
   20M Shorts views (90 days); Shorts ad revenue then needs 10M Shorts views in the last 90 days (YouTube blog, Aug 2026).
   Make one from 4–6 finished reels: `./scripts/new-longform.sh "<title>" <reel> <reel>…` → fill in `lines.creator`
   (Joe's own take, left empty on purpose) → `hyperframes/<name>/make.sh` → `./scripts/review.sh <name>`; paste
-  `output/<name>/chapters.txt` into the description. 16:9, each reel a chapter cut before its CTA. `docs/long-form.md`.
+  `output/<name>/chapters.txt` into the description and log it in `TOPICS.md`. 16:9, each reel a chapter without its
+  calls to like/follow (one at the end). `docs/long-form.md`.
 
 ## Sound effects library (`input/general/sfx/`, 1,194 sounds — licenses in `LICENSES.md`)
 - `uisfx/<style>/<cue>.mp3` — 936 **CC0** UI sounds (78 cues × 12 styles: arcade, cinematic, dreamy, glass, mechanical,

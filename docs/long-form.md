@@ -54,6 +54,12 @@ hyperframes/<name>/make.sh --revoice  # a new take even if the words are the sam
 Output (one video, like a reel): `output/<name>/<name>-final_edit.mp4` (or `-final-edit.mp4`) and `chapters.txt`,
 the chapter list to paste into the YouTube description.
 
+Log it in `TOPICS.md` like a reel, one row, so the channel's history shows it:
+
+```
+| 2026-12-23 | <name> | Long-form: <reel> + <reel> + … | 16:9 long-form, N chapters | "<intro line>" | <voice> | bg: <file> · cta: follow |
+```
+
 ## In vfx Studio
 
 - **New long-form…** (the ▾ beside New reel): tick 3 or more reels with a finished render (4–6 suggested), put them
@@ -88,5 +94,4 @@ the chapter list to paste into the YouTube description.
 
 ## Not yet
 
-- A reel's mid-reel Like chip stays inside its chapter.
 - No YouTube upload; `chapters.txt` is pasted by hand.
