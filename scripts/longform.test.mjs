@@ -1,6 +1,6 @@
 // node scripts/longform.test.mjs — self-check for long-forms made from finished reels, on tiny made-up reels
 import assert from "node:assert/strict";
-import { chapterEnd, page, spoken, spokenText, timeline } from "./longform.mjs";
+import { chapterEnd, checks, page, spoken, spokenText, timeline } from "./longform.mjs";
 
 // A reel: 3 lines, the last one the call ("auto" in script.json, resolved in the voice take to "Follow for more!").
 // The builder cut the take into two voice clips and moved the second one 0.2 s earlier on the reel's clock.
@@ -90,5 +90,21 @@ assert.match(withTake, /<p class="num">My take<\/p><p class="take">read the labe
 assert.doesNotMatch(vp, /class="take"/);
 const vids = [...vp.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(new Set(vids).size, vids.length, "every id is unique with the voice too");
+
+// The review's long-form rules: YouTube shows chapters only when the list starts at 0:00, has 3 or more, each ≥ 10 s
+const level = (r, rule) => r.filter((o) => o.rule === rule).map((o) => o.level);
+const good = { lf: { chapters: [{}, {}, {}, {}], lines: { creator: "My take: count the legs." } }, list: "0:00 A\n0:50 B\n1:40 C\n2:30 D\n", total: 200, missing: [] };
+assert.ok(checks(good).every((o) => o.level === "ok"), JSON.stringify(checks(good)));
+assert.match(checks({ ...good, list: "0:00 A\n0:50 B\n", lf: { ...good.lf, chapters: [{}, {}] } }).find((o) => o.rule === "chapters").msg, /at least 3/);
+assert.match(checks({ ...good, list: "0:05 A\n0:50 B\n1:40 C\n" }).find((o) => o.rule === "chapters").msg, /0:00/);
+assert.match(checks({ ...good, list: "0:00 A\n0:50 B\n0:55 C\n" }).find((o) => o.rule === "chapters").msg, /B is 5 s/);
+assert.match(checks({ ...good, list: "0:00 A\n0:50 B\n3:15 C\n" }).find((o) => o.rule === "chapters").msg, /C is 5 s/);   // the last one runs to the end (200 s)
+assert.deepEqual(level(checks({ ...good, list: "0:00 A\n0:50 B\n0:55 C\n" }), "chapters"), ["fail"]);
+// every chapter's reel finished; the creator's own line there and not a draft
+assert.deepEqual(level(checks({ ...good, missing: ["lava-magma"] }), "finished"), ["fail"]);
+assert.deepEqual(level(checks({ ...good, lf: { ...good.lf, lines: { creator: "" } } }), "perspective"), ["fail"]);
+assert.deepEqual(level(checks({ ...good, lf: { ...good.lf, lines: { creator: "My take: x.", creatorDraft: true } } }), "perspective"), ["fail"]);
+// 4 to 6 chapters is the shape; fewer or more only warns
+assert.deepEqual(level(checks({ ...good, lf: { ...good.lf, chapters: [{}, {}, {}] }, list: "0:00 A\n0:50 B\n1:40 C\n" }), "length"), ["warn"]);
 
 console.log("longform ✓");

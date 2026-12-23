@@ -239,3 +239,27 @@ export function build(dir, args = []) {
   console.log(`✓ index.html  ${mmss(t.total)}  ${chapters.length} chapters  bg: ${background}  ${said ? "(synced to voice)" : "(no voice yet)"}  · chapters.txt in output/${name}/`);
   return { chapters, t };
 }
+
+const seconds = (stamp) => stamp.split(":").map(Number).reduce((a, n) => a * 60 + n, 0);
+
+/** The review's long-form rules → [{ level: "ok" | "warn" | "fail", rule, msg }].
+ *  list = chapters.txt, total = the video's length, missing = chapters whose reel has no finished render. */
+export function checks({ lf, list, total, missing }) {
+  const out = [], add = (level, rule, msg) => out.push({ level, rule, msg });
+  // YouTube turns the description's list into chapters only when it starts at 0:00, has 3 or more, each 10 s or longer
+  const rows = String(list || "").trim().split("\n").filter(Boolean).map((l) => { const [stamp, ...title] = l.split(" "); return { at: seconds(stamp), title: title.join(" ") }; });
+  const short = rows.map((r, i) => ({ ...r, len: (rows[i + 1]?.at ?? total) - r.at })).filter((r) => r.len < 10);
+  if (rows.length < 3) add("fail", "chapters", `${rows.length} chapters: YouTube shows chapters only with at least 3`);
+  else if (rows[0].at !== 0) add("fail", "chapters", "the first chapter must start at 0:00");
+  else if (short.length) add("fail", "chapters", short.map((r) => `${r.title} is ${Math.round(r.len)} s`).join(", ") + ": every chapter needs 10 s or more");
+  else add("ok", "chapters", `${rows.length} chapters YouTube will show (chapters.txt → the description)`);
+  const n = lf.chapters?.length || 0;
+  add(n >= 4 && n <= 6 ? "ok" : "warn", "length", `${n} chapters${n >= 4 && n <= 6 ? "" : ": 4 to 6 make the 3 to 8 minutes long-form watch time counts"}`);
+  if (missing.length) add("fail", "finished", `no finished render for ${missing.join(", ")}: make and review those reels first`);
+  else add("ok", "finished", "every chapter's reel is finished");
+  const creator = lf.lines?.creator?.trim();
+  if (!creator) add("fail", "perspective", "no line in the creator's own voice (lines.creator): a long-form without one reads as a compilation");
+  else if (lf.lines.creatorDraft) add("fail", "perspective", `"${creator}" is a draft: say it in your own words, then remove creatorDraft`);
+  else add("ok", "perspective", `the creator's take: "${creator}"`);
+  return out;
+}
