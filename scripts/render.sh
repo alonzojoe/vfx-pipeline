@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Render a project into output/<name>/<name>-final_edit.mp4 or -final-edit.mp4 (random; the ONLY video kept there),
-# encoded once, small (H.264 CRF 25, same 1080×1920), with the voice normalized to −14 LUFS
+# encoded once, small (H.264 CRF 25, same size as the composition), with the voice normalized to −14 LUFS
 #   ./scripts/render.sh halloween            # whichever engine the project has (HyperFrames first)
 #   ./scripts/render.sh halloween remotion
 #   ./scripts/render.sh halloween hf -q draft          # extra args go to the engine's CLI
@@ -26,9 +26,9 @@ case "$FPS" in 30|60) ;; *) echo "FPS must be 30 or 60 (got $FPS)"; exit 1;; esa
 # Finish every render in ONE ffmpeg pass:
 #  - video: HyperFrames already encodes it at our quality (--crf, see render_hf) → copied as is (fast, no second
 #    generation). Remotion renders are re-encoded small: H.264 CRF 23 (veryfast), same resolution/fps.
-#  - audio normalized to YouTube's -14 LUFS / -1.5 dBTP (2-pass loudnorm; NO_NORMALIZE=1 keeps it as rendered)
+#  - audio normalized to YouTube's -14 LUFS, peaks under -1 dBTP (measure, gain, limiter; NO_NORMALIZE=1 keeps it as rendered)
 finish(){
-  local f="$1" copy_video="${2:-0}" tmp="${1%.mp4}.finish.mp4" stats mi mtp mlra mth off
+  local f="$1" copy_video="${2:-0}" tmp="${1%.mp4}.finish.mp4" stats mi mtp mlra mth off gain
   local venc=(-c:v libx264 -preset "${PRESET:-veryfast}" -crf "${CRF:-23}" -pix_fmt yuv420p) aenc=(-c:a copy)
   [ "$copy_video" = 1 ] && venc=(-c:v copy)
   echo "progress: 100% Balancing loudness"
@@ -37,12 +37,28 @@ finish(){
     stats=$(ffmpeg -hide_banner -nostats -i "$f" -vn -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')
     mi=$(echo "$stats" | node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log([j.input_i,j.input_tp,j.input_lra,j.input_thresh,j.target_offset].join(" "))')
     read -r mi mtp mlra mth off <<< "$mi"
-    aenc=(-af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$off:linear=true" -ar 48000 -c:a aac -b:a 160k)
+    # plain gain to -14 LUFS, then a limiter at -2.5 dB at 192 kHz (close to true peak). Not loudnorm's own second
+    # pass: when the gain would break its -1.5 dBTP ceiling it silently turns dynamic and lets peaks through.
+    gain=$(MI="$mi" node -e 'console.log((-14 - Number(process.env.MI)).toFixed(2))')
+    # Apple's AAC encoder (Mac): ffmpeg's own one put peaks back above 0 dBTP on a 4-min long-form
+    local codec=aac; ffmpeg -hide_banner -encoders 2>/dev/null | grep -q " aac_at " && codec=aac_at
+    aenc=(-af "volume=${gain}dB,aresample=192000,alimiter=limit=0.75:level=disabled:attack=1:release=50,aresample=48000" -c:a "$codec" -b:a 160k)
     echo "  loudness: ${mi} LUFS → -14 LUFS"
   fi
   local before; before=$(du -h "$f" | cut -f1)
-  ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" && mv "$tmp" "$f"
-  if [ "$copy_video" = 1 ]; then echo "  size: $(du -h "$f" | cut -f1) (CRF ${CRF:-$HF_CRF}, 1080×1920)"
+  ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" || return 1
+  if [ -n "$mi" ]; then
+    # a safety net: the AAC encode can still push peaks over -1 dBTP: measure the result, lower it once
+    local tp cut; tp=$(ffmpeg -hide_banner -nostats -i "$tmp" -vn -af ebur128=peak=true -f null - 2>&1 | grep -A1 "True peak:" | grep -oE -- '-?[0-9.]+ dBFS' | tail -1 | cut -d' ' -f1)
+    cut=$(TP="$tp" node -e 'const t=Number(process.env.TP);console.log(process.env.TP&&t>-1?(t+1.3).toFixed(2):"")')   # env: "-0.9" as an argument is a node flag
+    if [ -n "$cut" ]; then   # once more from the render, same filters + plain gain (re-encoding the AAC adds new peaks)
+      echo "  peaks: ${tp} dBTP after encoding → lowered ${cut} dB"
+      aenc[1]="${aenc[1]},volume=-${cut}dB"
+      ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" || return 1
+    fi
+  fi
+  mv "$tmp" "$f"
+  if [ "$copy_video" = 1 ]; then echo "  size: $(du -h "$f" | cut -f1) (CRF ${CRF:-$HF_CRF}, $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" | tr x ×))"
   else echo "  size: $before → $(du -h "$f" | cut -f1) (CRF ${CRF:-23}, same resolution)"; fi
 }
 
@@ -74,7 +90,9 @@ render_hf(){
   if [ "${ORIGINALITY:-on}" != off ] && [ -f "$ROOT/hyperframes/$NAME/script.json" ]; then
     node "$ROOT/scripts/originality.mjs" "$NAME" || { [ $? = 1 ] && { echo "✖ export stopped: fix the ✗ lines above (or ORIGINALITY=off)"; return 1; }; }
   fi
-  echo "Exporting $NAME · 1080×1920 · $FPS fps"
+  # a reel is 1080×1920, a long-form 1920×1080: the composition says which
+  local size; size=$(grep -o 'data-composition-id="main"[^>]*' "$ROOT/hyperframes/$NAME/index.html" | sed -nE 's/.*data-width="([0-9]+)".*data-height="([0-9]+)".*/\1×\2/p')
+  echo "Exporting $NAME · ${size:-1080×1920} · $FPS fps"
   if [ "${VERBOSE:-0}" = 1 ]; then
     (cd "$ROOT/hyperframes" && $HF render "$NAME" -o "$OUT" --fps "$FPS" ${q[@]+"${q[@]}"} "$@") || return 1
   else

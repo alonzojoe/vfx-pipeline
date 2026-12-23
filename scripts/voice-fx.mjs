@@ -66,10 +66,11 @@ export function enhance(raw, out, presetName) {
   return { gain, d0, d1 };
 }
 
-/** Which preset a project wants: script.json voice.fx → brand.json voiceFx → "off". */
+/** Which preset a project wants: script.json (or longform.json) voice.fx → brand.json voiceFx → "off". */
 export function presetFor(project) {
   const read = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return {}; } };
-  const s = read(join(ROOT, "hyperframes", project, "script.json"));
+  const hf = join(ROOT, "hyperframes", project);
+  const s = read(join(hf, existsSync(join(hf, "script.json")) ? "script.json" : "longform.json"));   // a long-form keeps it in longform.json
   const b = read(join(ROOT, "input/general/brand/brand.json"));
   return s.voice?.fx || b.voiceFx || "off";
 }

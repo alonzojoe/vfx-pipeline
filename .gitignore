@@ -27,3 +27,6 @@ tools/free-voice/.venv
 tools/free-voice/models
 # kept voice takes per engine/voice/words (scripts/voice-take.mjs) — switching back reuses them
 input/*/voice/takes/
+
+# a long-form's copies of its reels' finished videos (scripts/longform.mjs makes them again from output/)
+input/*/chapters/

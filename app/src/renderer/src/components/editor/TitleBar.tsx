@@ -1,10 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { ChevronDown, Folder, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Film, Folder, Plus, Trash2 } from 'lucide-react'
 import type { CleanupPlan, ProjectSummary, ReelDeletePlan } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ThemeSwitch } from './ThemeSwitch'
 import { DeleteDialog } from './DeleteDialog'
+import { NewLongformDialog } from './NewLongformDialog'
 import { formatBytes } from '@/lib/bytes'
 
 type Props = {
@@ -19,12 +20,15 @@ type Props = {
   /** the reel picker opened: re-read every reel's state (renders and clean-ups done outside the app show up) */
   onRefresh: () => void
   onNew: () => void
+  /** "New long-form" made one from finished reels: open it */
+  onLongformCreated: (name: string) => void
 }
 
 /** what each of a reel's folders holds, for the delete confirmation */
 const WHAT: Record<string, string> = { hyperframes: 'script, cards, build', input: 'voice, media', output: 'video, review frames', remotion: 'Remotion edit' }
 
-const metaOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
+const stateOf = (p: ProjectSummary): string => (p.draft ? 'draft — paste a script' : p.hasFinal ? 'FINAL rendered' : p.hasVoice ? 'voice ready' : 'no voice yet')
+const metaOf = (p: ProjectSummary): string => (p.longform ? `long-form · ${stateOf(p)}` : stateOf(p))
 
 /** Reel picker: every reel in hyperframes/, with "+ New reel" on top, and Clean up and Delete reel (docs/cleanup.md)
  * under the list. */
@@ -178,11 +182,70 @@ function ReelPicker({ project, projects, busy, onProject, onNew, onReelDeleted, 
   )
 }
 
+/** The ▾ beside New reel: the title bar's New menu, with "New long-form…" (one 16:9 video from finished reels). */
+function NewMenu({ projects, busy, onLongformCreated }: Pick<Props, 'projects' | 'busy' | 'onLongformCreated'>): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const [dialog, setDialog] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent): void => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [open])
+  return (
+    <div ref={box} className="no-drag relative flex">
+      <Button
+        data-new-menu
+        size="icon"
+        aria-label="More ways to start"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="w-7 rounded-l-none border-l border-white/25"
+        onClick={() => setOpen((o) => !o)}
+        disabled={!!busy}
+      >
+        <ChevronDown />
+      </Button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-10 z-50 w-[260px] rounded-xl border border-input bg-popover p-1.5 shadow-2xl">
+          <button
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              setDialog(true)
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg p-2.5 text-left text-sm hover:bg-accent"
+          >
+            <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">New long-form…</span>
+              <span className="block text-xs text-muted-foreground">One 16:9 video from finished reels</span>
+            </span>
+          </button>
+        </div>
+      )}
+      {dialog && (
+        <NewLongformDialog
+          projects={projects}
+          onClose={() => setDialog(false)}
+          onCreated={(name) => {
+            setDialog(false)
+            onLongformCreated(name)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
 /**
  * The title bar (header B, docs/app-layout.md): app-wide things only — logo, the reel picker (with Clean up and
  * Delete reel), the theme switch and New reel. Everything about the open reel sits in the reel bar under it (ReelBar.tsx).
  */
-export const TitleBar = memo(function TitleBar({ project, projects, busy, onProject, onReelDeleted, onCleanedUp, onRefresh, onNew }: Props): JSX.Element {
+export const TitleBar = memo(function TitleBar({ project, projects, busy, onProject, onReelDeleted, onCleanedUp, onRefresh, onNew, onLongformCreated }: Props): JSX.Element {
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pl-[84px] pr-3">
       <div className="flex shrink-0 items-center gap-2" title="vfx Studio">
@@ -201,10 +264,13 @@ export const TitleBar = memo(function TitleBar({ project, projects, busy, onProj
       {/* Match macOS / Light / Dark stays one click away, right beside New reel (Joe's pick, Dec 16) */}
       <div className="flex shrink-0 items-center gap-2.5">
         <ThemeSwitch />
-        <Button data-new-reel className="no-drag font-semibold" onClick={onNew} disabled={!!busy}>
-          <Plus />
-          New reel
-        </Button>
+        <div className="flex shrink-0">
+          <Button data-new-reel className="no-drag rounded-r-none font-semibold" onClick={onNew} disabled={!!busy}>
+            <Plus />
+            New reel
+          </Button>
+          <NewMenu projects={projects} busy={busy} onLongformCreated={onLongformCreated} />
+        </div>
       </div>
     </header>
   )

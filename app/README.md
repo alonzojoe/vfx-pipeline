@@ -14,6 +14,7 @@ The Mac app for the reel pipeline: a CapCut-style editor on top of `hyperframes/
 | **Inspector** (right) | Start/duration of the selected clip, position + volume of added media, and a sticker picker that swaps the reaction for that script line. |
 | **Chat** (right) | Claude Code running in the vfx folder (`claude -p`, your own login — no API key). Paste a topic or a script for a new reel (always two comparisons — see BRAND.md §2), ask for changes, "review this reel". It follows CLAUDE.md, BRAND.md, REVIEW.md and `.claude/`. |
 | **+ New reel** (title bar, media bin tile, reel picker) | Creates and opens `new-reel` right away (drop files into it), then you paste a topic or a script in the chat: Claude picks the two comparisons, renames the reel, writes the script + cards (builder and voice/sound settings from `hyperframes/_template/`), the app builds the preview and makes the **voice by itself** (ElevenLabs by default, or the **free voice** picked under the chat box — there it's one line, "Michael ▶ · no credits · on your Mac · **Change voice**": ▶ plays the voice and Change voice opens the title-bar voice popover with six voices first and **More voices** for all 28 English voices: US men, UK men, US women, UK women) — no Terminal. Opening any reel that has a script but no voice makes the voice too. The checklist ends with the **originality check** (YouTube's repetitive / mass-produced rules): what would block the export (✗) and what's too close to earlier reels (!). Put your own take in the paste as "My take: …" so the reel carries your real perspective. The new-reel checklist has a **Stop** button while it works (stops the chat and the preview/voice run). |
+| **New long-form** (title bar, ▾ beside New reel) | One 16:9 video (1920×1080) made from finished reels, one chapter each (`docs/long-form.md`). The dialog lists every reel, newest first: tick 4 to 6 with a finished render (at least 2; the others say "no finished render yet"), put them in order, give it a title → the app runs `scripts/new-longform.sh` and opens it, then voices its new lines (free voice) and builds it. Write your own take in its `longform.json` `lines.creator` (or ask the chat). A long-form previews at 16:9; Export and Review run like a reel's; it has no voice picker and its timeline is view-only (its builder doesn't read `overrides.json`). |
 | **Reel picker** (title bar) | Every reel with its state (draft / no voice / voice ready / FINAL); switch between them. Clean up and **Delete <reel>…** sit at the bottom of its menu. A long name ends in "…" (hover for the full name), so the buttons on the right always fit. |
 | **Title bar + reel bar** (top) | Two rows: the title bar holds app-wide things (logo, reel picker, Match macOS / Light / Dark switch, New reel); the **reel bar** under it holds the open reel's steps (Script · Voice · Build · Render), voice, Warm · Clear · Raw, 30/60, Review and Export. Both fit every width from 1100px — checked by `npm run check:titlebar`, see `docs/app-layout.md`. |
 | **Export / Review** (reel bar) | Export renders `<p>-final_edit.mp4` or `<p>-final-edit.mp4` (random name, small H.264, same 1080×1920) at the **30 / 60 fps** chosen beside it (saved; `FPS=` for `render.sh`) and then runs `scripts/review.sh <p>`; Review runs the review alone. Export shows a **progress bar** with the stage; every run's log sits behind "Show details" (opens by itself if a run fails). A macOS notification says when a reel is **ready to watch** (voice + preview done) and when an **export is finished** (click → the video in Finder), or if either failed. |
@@ -84,8 +85,8 @@ src/main/            Electron main process
   services/
     protocol.ts      vfx://root/<path> → hyperframes/, input/, output/ only (no dotfiles, Range support) + preview bridge
     previewBridge.ts script injected into index.html so the app can seek the composition; its sounds aren't loaded (tested: npm test)
-    timeline.ts      index.html → timeline clips (tested: npm test)
-    projects.ts      list/read projects, swap a line's reaction (tested: npm test)
+    timeline.ts      index.html → timeline clips + frame size (tested: npm test)
+    projects.ts      list/read reels + long-forms, swap a line's reaction, new reel / new long-form (tested: npm test)
     media.ts         stickers / sfx / backgrounds / project files, Finder import
     overrides.ts     overrides.json read/write
     runner.ts        make / voice / build / render / review / setup-voice via the login shell
@@ -100,7 +101,7 @@ src/shared/types.ts  types shared by main + renderer
 src/renderer/src/
   App.tsx            layout + wiring
   components/ui/     shadcn/ui
-  components/editor/ TitleBar, VoiceEngine, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
+  components/editor/ TitleBar, NewLongformDialog, VoiceEngine, DeleteDialog, UsageBars, MediaBin, Preview, Timeline, Waveform, Inspector, Chat, RightPanel, RunConsole
   lib/audio.ts       decoded sounds, shared by playback and waveforms (why and how: docs/app-loading.md)
   hooks/             useVfx, usePlayback, useAudioEngine, useEdits, useRuns, useUsage, useVoiceEngine
 ```

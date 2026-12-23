@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { ProjectDetail, ProjectSummary } from '../../shared/types'
 import { inside, vfxUrl } from './paths'
 import { parseComposition } from './timeline'
+import { loginShell, q } from './shell'
 
 type Script = { title?: string; lines?: { text: string; react?: string; cta?: boolean }[]; [k: string]: unknown }
 
@@ -14,6 +15,7 @@ const readJson = <T>(p: string, fallback: T): T => {
   }
 }
 
+const longformOf = (source: string): boolean => source.endsWith('longform.json')
 const mtime = (p: string): number => (existsSync(p) ? statSync(p).mtimeMs : 0)
 
 const finalOf = (root: string, name: string): string | null => {
@@ -26,25 +28,33 @@ const finalOf = (root: string, name: string): string | null => {
   return pick ? `output/${name}/${pick}` : null
 }
 
+/** A reel's source is script.json; a long-form's (several finished reels in one 16:9 video) is longform.json. */
+const sourceOf = (dir: string): string | null => ['script.json', 'longform.json'].map((f) => join(dir, f)).find((f) => existsSync(f)) ?? null
+
 export function listProjects(root: string): ProjectSummary[] {
   const hf = join(root, 'hyperframes')
   return readdirSync(hf, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && existsSync(join(hf, d.name, 'script.json')))
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && sourceOf(join(hf, d.name)))
     .map((d) => summary(root, d.name))
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 function summary(root: string, name: string): ProjectSummary {
   const dir = inside(root, `hyperframes/${name}`)
-  const script = readJson<Script>(join(dir, 'script.json'), {})
+  const source = sourceOf(dir) ?? join(dir, 'script.json')
+  const longform = longformOf(source)
+  const script = readJson<Script>(source, {})
+  const final = finalOf(root, name)
   return {
     name,
     title: script.title ?? name,
     hasVoice: existsSync(join(root, 'input', name, 'voice', 'script.mp3')),
     hasBuild: existsSync(join(dir, 'index.html')),
-    hasFinal: !!finalOf(root, name),
-    draft: !script.lines?.length,
-    updatedAt: statSync(join(dir, 'script.json')).mtimeMs
+    // only a finished render counts (render.sh's names) — the same rule new-longform.sh uses for its chapters
+    hasFinal: !!final && [`${name}-final_edit.mp4`, `${name}-final-edit.mp4`, `${name}-FINAL.mp4`].some((f) => final.endsWith(`/${f}`)),
+    draft: !longform && !script.lines?.length,
+    longform,
+    updatedAt: mtime(source)
   }
 }
 
@@ -73,15 +83,18 @@ export function getProject(root: string, name: string): ProjectDetail {
     c.src = toRoot(c.src)
     c.srcAt = mtime(join(root, c.src))
   }
-  const script = readJson<Script>(join(dir, 'script.json'), {})
+  const source = sourceOf(dir) ?? join(dir, 'script.json')
+  const script = readJson<Script>(source, {})
   const final = finalOf(root, name)
   const voice = `input/${name}/voice/script.mp3`
   const builtAt = html ? statSync(index).mtimeMs : 0
-  const inputs = [join(dir, 'script.json'), join(dir, 'overrides.json'), join(root, voice), join(root, `input/${name}/voice/script.words.json`)]
+  const inputs = [source, join(dir, 'overrides.json'), join(root, voice), join(root, `input/${name}/voice/script.words.json`)]
   const voiceMissing = existsSync(join(root, voice)) && !parsed.clips.some((c) => c.track === 'voice')
   return {
     ...summary(root, name),
     duration: parsed.duration,
+    width: parsed.width,
+    height: parsed.height,
     background: parsed.background,
     cta: ctaOf(root, name),
     clips: parsed.clips,
@@ -89,7 +102,7 @@ export function getProject(root: string, name: string): ProjectDetail {
     builtAt,
     stale: !!html && (voiceMissing || Math.max(...inputs.map(mtime)) > builtAt + 1000),
     finalUrl: final ? vfxUrl(final) : null,
-    lines: (script.lines ?? []).map((l) => ({ text: l.text, react: l.react }))
+    lines: (longformOf(source) ? [] : (script.lines ?? [])).map((l) => ({ text: l.text, react: l.react }))
   }
 }
 
@@ -136,6 +149,25 @@ export function createProject(root: string, base = 'new-reel'): string {
   if (settings) script = { ...readJson<Script>(settings, {}), title: 'New reel', background: 'auto', pairs: {}, cards: {}, lines: [] }
   writeFileSync(join(dir, 'script.json'), JSON.stringify(script, null, 2) + '\n')
   return name
+}
+
+/**
+ * "New long-form": scripts/new-longform.sh "<title>" <reel> <reel>… makes hyperframes/<name>/ from finished reels (in
+ * order). Resolves with the new project's name; rejects with the script's own message (no render yet, name taken…).
+ */
+export function createLongform(root: string, title: string, reels: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const p = loginShell(`./scripts/new-longform.sh ${[title, ...reels].map(q).join(' ')}`, { cwd: root })
+    let out = ''
+    p.stdout?.on('data', (s: string) => (out += s))
+    p.stderr?.on('data', (s: string) => (out += s))
+    p.on('error', (e) => reject(e))
+    p.on('close', (code) => {
+      const name = /✓ hyperframes\/([\w-]+)/.exec(out)?.[1]
+      if (code === 0 && name) resolve(name)
+      else reject(new Error(out.trim().split('\n').pop() || `new-longform.sh failed (${code})`))
+    })
+  })
 }
 
 /** After a build: put the background + CTA the build picked into the reel's TOPICS.md row (new reels log "auto"). */

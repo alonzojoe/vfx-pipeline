@@ -12,7 +12,7 @@ reel. It is now split by **what each control is about**:
 
 | Row | What's in it | File |
 |---|---|---|
-| **Title bar** (52px, drags the window) | Logo + "vfx Studio" · reel picker · theme switch · New reel | `TitleBar.tsx`, `ThemeSwitch.tsx` |
+| **Title bar** (52px, drags the window) | Logo + "vfx Studio" · reel picker · theme switch · New reel (its ▾ holds New long-form…) | `TitleBar.tsx`, `ThemeSwitch.tsx` |
 | **Reel bar** (44px, right under it) | Script · Voice · Build · Render steps · voice engine · Warm/Clear/Raw · 30/60 · Review · Export | `ReelBar.tsx` |
 
 What moved:

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { getProject } from './projects'
+import { getProject, listProjects } from './projects'
 
 const root = mkdtempSync(join(tmpdir(), 'vfx-projects-'))
 const file = (rel: string, text: string, at: number): void => {
@@ -29,6 +29,22 @@ try {
   // a new take under the same name changes only the voice's srcAt
   file('input/lake/voice/script.mp3', 'take 2', 400)
   assert.deepEqual(at(), [400_000, 50_000, 0])
+
+  // a long-form (longform.json, no script.json) is listed, 16:9, never a draft, and its lines object isn't script lines
+  file('hyperframes/mixups/longform.json', '{"title":"Mix-ups","chapters":[{"reel":"lake"}],"lines":{"intro":"Hi"}}', 500)
+  file('hyperframes/mixups/index.html', '<div id="root" data-composition-id="main" data-duration="90" data-width="1920" data-height="1080"></div>', 600)
+  const lf = listProjects(root).find((p) => p.name === 'mixups')
+  assert.ok(lf && lf.longform && !lf.draft && lf.title === 'Mix-ups')
+  const d = getProject(root, 'mixups')
+  assert.deepEqual([d.width, d.height, d.lines.length], [1920, 1080, 0])
+  const reel = getProject(root, 'lake')
+  assert.deepEqual([reel.longform, reel.width, reel.height], [false, 1080, 1920])
+
+  // only a finished render counts as FINAL (a stray mp4 still plays as the rendered video)
+  file('output/lake/lake-preview.mp4', 'x', 700)
+  assert.ok(!getProject(root, 'lake').hasFinal && getProject(root, 'lake').finalUrl)
+  file('output/lake/lake-final-edit.mp4', 'x', 700)
+  assert.ok(getProject(root, 'lake').hasFinal)
 } finally {
   rmSync(root, { recursive: true, force: true })
 }
