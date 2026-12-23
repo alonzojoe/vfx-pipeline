@@ -1,6 +1,6 @@
 // node scripts/longform.test.mjs — self-check for long-forms made from finished reels, on tiny made-up reels
 import assert from "node:assert/strict";
-import { chapterEnd, checks, page, spoken, spokenText, timeline } from "./longform.mjs";
+import { chapterCuts, chapterEnd, checks, page, spoken, spokenText, timeline } from "./longform.mjs";
 
 // A reel: 3 lines, the last one the call ("auto" in script.json, resolved in the voice take to "Follow for more!").
 // The builder cut the take into two voice clips and moved the second one 0.2 s earlier on the reel's clock.
@@ -20,6 +20,14 @@ const html = `<div id="root" data-composition-id="main" data-start="0" data-dura
 assert.equal(chapterEnd({ html, script, take }), 3.05);
 // a reel without a call plays to its end
 assert.equal(chapterEnd({ html, script: { lines: script.lines.slice(0, 2) }, take: { words: take.words.slice(0, 6) } }), 5.5);
+
+// A call in the middle of a reel ("Tap like if that surprised you!", a ctaChip line) is cut out of its chapter too:
+// from a moment before its first word to a moment before the next line's. "Poison" (take 1.8) is at 1.6 on the reel.
+const mid = { lines: [{ text: "Venom is injected." }, { text: "Poison is swallowed.", ctaChip: "like" }, { text: "Follow for more!" }] };
+assert.deepEqual(chapterCuts({ html, script: mid, take }), [[0, 1.45], [3.05, 5.5]]);
+// with the closing call after it, nothing is left between the two cuts
+assert.deepEqual(chapterCuts({ html, script: { lines: [mid.lines[0], mid.lines[1], { text: "auto", cta: true }] }, take }), [[0, 1.45]]);
+assert.deepEqual(chapterCuts({ html, script, take }), [[0, 3.05]]);
 
 // The timeline: intro card, then for each chapter its title card and the reel, then the outro.
 // 4 s intro, 2.5 s cards, chapters of 40.5 s and 70.25 s, 5 s outro.
@@ -53,6 +61,10 @@ assert.match(lf, /<video id="chapter-2" [^>]*data-start="49.5" data-media-start=
 // frame 0 is the cover: the title is on screen from 0; the handle stays from 0 to the end
 assert.match(lf, /id="intro" class="clip card" data-start="0" data-duration="4"[^>]*>[\s\S]*Nature's mix-ups/);
 assert.match(lf, /id="handle" class="clip handle" data-start="0" data-duration="124.75"/);
+// a chapter with a mid-reel call cut out plays as two clips of its reel, back to back
+const { html: cut } = page({ title: "Two", chapters: [chapters[0], { ...chapters[1], cuts: [[0, 30], [31, 71.25]] }], t, brand });
+assert.match(cut, /<video id="chapter-2" [^>]*data-start="49.5" data-media-start="0" data-duration="30"/);
+assert.match(cut, /<video id="chapter-2-2" [^>]*data-start="79.5" data-media-start="31" data-duration="40.25"/);
 // the cover shows every chapter's own first frame (a reel's frame 0 is its cover) in a row under the title
 assert.match(lf, /id="intro" [\s\S]*<img id="cover-1" src="assets\/chapters\/venom-poison.jpg"[\s\S]*<img id="cover-2" src="assets\/chapters\/lava-magma.jpg"/);
 // beside the reel: which chapter of how many, its comparisons and its facts

@@ -8,18 +8,43 @@ import { execFileSync } from "node:child_process";
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const num = (tag, attr) => Number((tag.match(new RegExp(`${attr}="([\\d.]+)"`)) || [])[1]);
 
-/** Where a reel's chapter stops: a moment before the first word of its call to follow or like, on the reel's clock.
- *  The call is the last line, so its words are the take's last words; the reel's voice clips map take time to reel time. */
-export function chapterEnd({ html, script, take }) {
-  const total = num(html.match(/data-composition-id="main"[^>]*/)[0], "data-duration");
-  if (!script.lines.some((l) => l.cta)) return total;
-  const said = script.lines.filter((l) => !l.cta).reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0);
-  const first = take.words[said];
-  if (!first) return total;
+/** Where line i of a reel starts on the reel's clock (its first word), or null: the take's words are the lines' words
+ *  in order, and the reel's voice clips map take time to reel time. */
+function lineStart({ html, script, take }) {
   const clips = [...html.matchAll(/<audio id="voice-\d+"[^>]*>/g)].map(([t]) =>
     ({ start: num(t, "data-start"), from: num(t, "data-media-start"), dur: num(t, "data-duration") }));
-  const clip = clips.find((c) => first.start >= c.from && first.start < c.from + c.dur);
-  return clip ? r3(clip.start + first.start - clip.from - 0.15) : total;
+  return (i) => {
+    const before = script.lines.slice(0, i).reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0);
+    const first = take.words[before];
+    const clip = first && clips.find((c) => first.start >= c.from && first.start < c.from + c.dur);
+    return clip ? clip.start + first.start - clip.from : null;
+  };
+}
+
+/** Where a reel's chapter stops: a moment before the first word of its call to follow or like, on the reel's clock.
+ *  The call is the last line, so its words are the take's last words. */
+export function chapterEnd({ html, script, take }) {
+  const total = num(html.match(/data-composition-id="main"[^>]*/)[0], "data-duration");
+  const i = script.lines.findIndex((l) => l.cta);
+  const at = i < 0 ? null : lineStart({ html, script, take })(i);
+  return at == null ? total : r3(at - 0.15);
+}
+
+/** The parts of a reel its chapter keeps, [[from, to], …] on the reel's clock: up to its closing call, without any
+ *  call in the middle (a ctaChip line), so the long-form asks to follow once, at its end. */
+export function chapterCuts({ html, script, take }) {
+  const end = chapterEnd({ html, script, take }), at = lineStart({ html, script, take });
+  const keep = [];
+  let from = 0;
+  script.lines.forEach((l, i) => {
+    if (!l.ctaChip || l.cta) return;
+    const a = at(i), b = i + 1 < script.lines.length ? at(i + 1) : null;
+    if (a == null) return;
+    keep.push([from, r3(Math.max(0, a - 0.15))]);
+    from = b == null ? end : r3(b - 0.15);
+  });
+  keep.push([from, end]);
+  return keep.filter(([a, b]) => b - a > 0.05);
 }
 
 /** A YouTube timestamp: m:ss, or h:mm:ss from an hour on (seconds rounded down, as YouTube reads them). */
@@ -113,7 +138,12 @@ export function page({ title, chapters, t, brand, background, said, creator }) {
       say(`card-${n}`, p, said?.bridges?.[p.chapter]);
     } else if (p.kind === "chapter") {
       const c = chapters[p.chapter], n = p.chapter + 1;
-      els.push(`<video id="chapter-${n}" class="clip reel" src="assets/chapters/${esc(c.reel)}.mp4" data-start="${p.start}" data-media-start="0" data-duration="${r3(p.end - p.start)}" data-has-audio="true" data-track-index="1"></video>`);
+      // one clip per kept part of the reel, back to back (a cut-out call in the middle makes two)
+      let at = p.start;
+      (c.cuts || [[0, p.end - p.start]]).forEach(([from, to], k) => {
+        els.push(`<video id="chapter-${n}${k ? `-${k + 1}` : ""}" class="clip reel" src="assets/chapters/${esc(c.reel)}.mp4" data-start="${r3(at)}" data-media-start="${r3(from)}" data-duration="${r3(to - from)}" data-has-audio="true" data-track-index="${1 + (k % 2)}"></video>`);
+        at += to - from;
+      });
       const dots = chapters.map((_, i) => `<span class="${i === p.chapter ? "on" : i < p.chapter ? "done" : ""}"></span>`).join("");
       const pairs = Object.values(c.pairs || {}).map((pr) => `<li>${vs(c, pr)}</li>`).join("");
       els.push(clip(`side-${n}`, "side", p.start, p.end, `<p class="num">Chapter ${n} of ${chapters.length}</p><h3>${esc(c.title)}</h3><ul>${pairs}</ul><div class="dots">${dots}</div>`, `left:${L.left}px`));
@@ -239,13 +269,14 @@ export function build(dir, args = []) {
     const copy = join(store, `${reel}.mp4`);
     if (!existsSync(copy) || statSync(copy).size !== statSync(video).size || statSync(copy).mtimeMs < statSync(video).mtimeMs) copyFileSync(video, copy);
     const script = read("hyperframes", reel, "script.json");
-    const dur = chapterEnd({ html: readFileSync(join(root, "hyperframes", reel, "index.html"), "utf8"), script, take: read("input", reel, "voice", "script.words.json") });
+    const cuts = chapterCuts({ html: readFileSync(join(root, "hyperframes", reel, "index.html"), "utf8"), script, take: read("input", reel, "voice", "script.words.json") });
+    const dur = r3(cuts.reduce((n, [a, b]) => n + b - a, 0));
     const cover = join(store, `${reel}.jpg`);
     if (!existsSync(cover) || statSync(cover).mtimeMs < statSync(copy).mtimeMs) {
       const at = busiestFrame(copy, [0.2, 0.35, 0.5, 0.65].map((f) => f * dur));
       execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(at), "-i", copy, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", cover]);
     }
-    return { reel, title: title || script.title || reel, dur, cards: script.cards, pairs: script.pairs };
+    return { reel, title: title || script.title || reel, dur, cuts, cards: script.cards, pairs: script.pairs };
   });
   // the take is used only when it says exactly the current lines (make.sh makes a new one when they change)
   const takeFile = join(root, "input", name, "voice", "script.words.json");
