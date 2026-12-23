@@ -41,7 +41,17 @@ finish(){
     echo "  loudness: ${mi} LUFS → -14 LUFS"
   fi
   local before; before=$(du -h "$f" | cut -f1)
-  ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" && mv "$tmp" "$f"
+  ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" || return 1
+  if [ -n "$mi" ]; then
+    # the AAC encode can push peaks back over -1 dBTP (-0.9 on a 4-min long-form): measure the result, lower it once
+    local tp cut; tp=$(ffmpeg -hide_banner -nostats -i "$tmp" -vn -af ebur128=peak=true -f null - 2>&1 | grep -A1 "True peak:" | grep -oE -- '-?[0-9.]+ dBFS' | tail -1 | cut -d' ' -f1)
+    cut=$(TP="$tp" node -e 'const t=Number(process.env.TP);console.log(process.env.TP&&t>-1?(t+1.3).toFixed(2):"")')   # env: "-0.9" as an argument is a node flag
+    if [ -n "$cut" ]; then   # only the audio again, plain gain: a second loudnorm pass would turn dynamic and add peaks
+      echo "  peaks: ${tp} dBTP after encoding → lowered ${cut} dB"
+      ffmpeg -loglevel error -y -i "$tmp" -c:v copy -af "volume=-${cut}dB" -c:a aac -b:a 160k -movflags +faststart "${tmp%.mp4}.peaks.mp4" && mv "${tmp%.mp4}.peaks.mp4" "$tmp" || return 1
+    fi
+  fi
+  mv "$tmp" "$f"
   if [ "$copy_video" = 1 ]; then echo "  size: $(du -h "$f" | cut -f1) (CRF ${CRF:-$HF_CRF}, $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" | tr x ×))"
   else echo "  size: $before → $(du -h "$f" | cut -f1) (CRF ${CRF:-23}, same resolution)"; fi
 }
