@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Render a project into output/<name>/<name>-final_edit.mp4 or -final-edit.mp4 (random; the ONLY video kept there),
-# encoded once, small (H.264 CRF 25, same 1080×1920), with the voice normalized to −14 LUFS
+# encoded once, small (H.264 CRF 25, same size as the composition), with the voice normalized to −14 LUFS
 #   ./scripts/render.sh halloween            # whichever engine the project has (HyperFrames first)
 #   ./scripts/render.sh halloween remotion
 #   ./scripts/render.sh halloween hf -q draft          # extra args go to the engine's CLI
@@ -42,7 +42,7 @@ finish(){
   fi
   local before; before=$(du -h "$f" | cut -f1)
   ffmpeg -loglevel error -y -i "$f" "${venc[@]}" "${aenc[@]}" -movflags +faststart "$tmp" && mv "$tmp" "$f"
-  if [ "$copy_video" = 1 ]; then echo "  size: $(du -h "$f" | cut -f1) (CRF ${CRF:-$HF_CRF}, 1080×1920)"
+  if [ "$copy_video" = 1 ]; then echo "  size: $(du -h "$f" | cut -f1) (CRF ${CRF:-$HF_CRF}, $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f" | tr x ×))"
   else echo "  size: $before → $(du -h "$f" | cut -f1) (CRF ${CRF:-23}, same resolution)"; fi
 }
 
@@ -74,7 +74,9 @@ render_hf(){
   if [ "${ORIGINALITY:-on}" != off ] && [ -f "$ROOT/hyperframes/$NAME/script.json" ]; then
     node "$ROOT/scripts/originality.mjs" "$NAME" || { [ $? = 1 ] && { echo "✖ export stopped: fix the ✗ lines above (or ORIGINALITY=off)"; return 1; }; }
   fi
-  echo "Exporting $NAME · 1080×1920 · $FPS fps"
+  # a reel is 1080×1920, a long-form 1920×1080: the composition says which
+  local size; size=$(grep -o 'data-composition-id="main"[^>]*' "$ROOT/hyperframes/$NAME/index.html" | sed -nE 's/.*data-width="([0-9]+)".*data-height="([0-9]+)".*/\1×\2/p')
+  echo "Exporting $NAME · ${size:-1080×1920} · $FPS fps"
   if [ "${VERBOSE:-0}" = 1 ]; then
     (cd "$ROOT/hyperframes" && $HF render "$NAME" -o "$OUT" --fps "$FPS" ${q[@]+"${q[@]}"} "$@") || return 1
   else
