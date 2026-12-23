@@ -85,9 +85,8 @@ beats = [...new Set(beats.map((t) => Math.min(dur - 0.05, Math.round(t * 10) / 1
 check(seams.length ? "warn" : true, lf ? "Joins to listen to (card ↔ chapter)" : "Voice seams to listen to (pause cuts)", seams.length ? seams.map((t) => `${t.toFixed(2)}s`).join(", ") : "none (one continuous take)");
 
 // ---- frame sheets
-function sheet(times, file, cols) {
+function sheet(times, file, cols, sel = times.map((t) => `eq(n\\,${Math.round(t * fps)})`).join("+")) {
   if (!times.length) return false;
-  const sel = times.map((t) => `eq(n\\,${Math.round(t * fps)})`).join("+");
   const n = times.length, r = Math.ceil(n / cols);
   const base = `select='${sel}',scale=270:-1`;
   const label = `,drawtext=text='%{pts\\:hms}':x=8:y=8:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=6`;
@@ -100,7 +99,8 @@ function sheet(times, file, cols) {
   return false;
 }
 const every = Array.from({ length: Math.floor(dur) }, (_, i) => i + 0.5);
-const okC = sheet(every, join(revDir, "contact.jpg"), 8);
+// every second as one rule: a list of 254 eq() terms (a 4-min long-form) is too long for ffmpeg's expression parser
+const okC = sheet(every, join(revDir, "contact.jpg"), 8, `eq(mod(n\\,${Math.round(fps)})\\,${Math.round(fps / 2)})`);
 const okB = sheet(beats, join(revDir, "beats.jpg"), 6);
 
 // ---- originality (YouTube's repetitive / mass-produced rules) — same check render.sh runs before exporting
