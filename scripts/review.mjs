@@ -82,7 +82,11 @@ if (existsSync(html)) {
   if (lf) { seams = attr(/id="(?:chapter|card)-\d+"[^>]*data-start="([\d.]+)"/g); beats = attr(/id="(?:card-\d+|chapter-\d+|outro)"[^>]*data-start="([\d.]+)"/g).map((t) => t + 0.6); }
 }
 beats = [...new Set(beats.map((t) => Math.min(dur - 0.05, Math.round(t * 10) / 10)))].sort((x, y) => x - y);
-check(seams.length ? "warn" : true, lf ? "Joins to listen to (card ↔ chapter)" : "Voice seams to listen to (pause cuts)", seams.length ? seams.map((t) => `${t.toFixed(2)}s`).join(", ") : "none (one continuous take)");
+if (lf) {
+  // a join with dead air fails; a clean one only needs a listen
+  const dead = seams.filter((t) => gaps.some(([g, d]) => g - 0.5 <= t && t <= g + d + 0.5));
+  check(dead.length ? false : true, "No dead air at a join (card ↔ chapter)", dead.length ? `silence at ${dead.map((t) => `${t.toFixed(2)}s`).join(", ")}` : `${seams.length} joins, none silent: ${seams.map((t) => `${t.toFixed(2)}s`).join(", ")}`);
+} else check(seams.length ? "warn" : true, "Voice seams to listen to (pause cuts)", seams.length ? seams.map((t) => `${t.toFixed(2)}s`).join(", ") : "none (one continuous take)");
 
 // ---- frame sheets
 function sheet(times, file, cols, sel = times.map((t) => `eq(n\\,${Math.round(t * fps)})`).join("+")) {
