@@ -6,7 +6,9 @@ import type { ChatEvent } from '../../shared/types'
 import { loginShell, q, stopShell } from './shell'
 import { noteClaudeLine } from './usageStore'
 
-const isLongform = (root: string, project: string): boolean => existsSync(join(root, 'hyperframes', project, 'longform.json'))
+// same rule as projects.ts and voice-needed.mjs: a script.json makes it a reel, even next to a longform.json
+const isLongform = (root: string, project: string): boolean =>
+  !existsSync(join(root, 'hyperframes', project, 'script.json')) && existsSync(join(root, 'hyperframes', project, 'longform.json'))
 
 /** A reel made with "+ New reel" has a script.json with no lines yet. */
 function isDraft(root: string, project: string): boolean {
