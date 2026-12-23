@@ -18,6 +18,12 @@ export function wantedVoice(v = {}) {
   return { engine: "elevenlabs", voice: v.id, model: v.model };
 }
 
+/** A project's voice settings and the file they live in: a reel's script.json, or a long-form's longform.json. */
+export function voiceSettings(hf) {
+  const file = ["script.json", "longform.json"].find((f) => existsSync(join(hf, f))) || "script.json";
+  return { file, voice: existsSync(join(hf, file)) ? JSON.parse(readFileSync(join(hf, file), "utf8")).voice || {} : {} };
+}
+
 /** { needed, reason } for one project (root = the vfx folder). */
 export function voiceNeeded(project, root = ROOT) {
   const hf = join(root, "hyperframes", project), voice = join(root, "input", project, "voice");
@@ -25,10 +31,10 @@ export function voiceNeeded(project, root = ROOT) {
   if (!existsSync(join(voice, "script.mp3")) && !existsSync(join(voice, "script.raw.mp3"))) return { needed: true, reason: "no voice yet" };
   if (!existsSync(join(voice, "script.words.json"))) return { needed: true, reason: "no word timings for the current voice" };
   const words = read(join(voice, "script.words.json"));
-  const want = wantedVoice(read(join(hf, "script.json")).voice || {});
+  const settings = voiceSettings(hf), want = wantedVoice(settings.voice);
   if (want.engine !== (words.engine || "elevenlabs")) return { needed: true, reason: `the voice engine changed to ${want.engine}` };
-  if (want.voice && words.voice && want.voice !== words.voice) return { needed: true, reason: "the voice changed in script.json" };
-  if (want.model && words.model && want.model !== words.model) return { needed: true, reason: "the voice model changed in script.json" };
+  if (want.voice && words.voice && want.voice !== words.voice) return { needed: true, reason: `the voice changed in ${settings.file}` };
+  if (want.model && words.model && want.model !== words.model) return { needed: true, reason: `the voice model changed in ${settings.file}` };
   const text = execFileSync("node", [join(hf, "build.mjs"), "--print-text"], { cwd: hf, encoding: "utf8" });
   if (!same(text, words.text)) return { needed: true, reason: "the spoken words changed" };
   return { needed: false, reason: "same words, same voice" };

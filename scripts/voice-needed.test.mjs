@@ -8,6 +8,7 @@ import { voiceNeeded } from "./voice-needed.mjs";
 const root = mkdtempSync(join(tmpdir(), "voice-needed-"));
 const hf = join(root, "hyperframes", "r"), voice = join(root, "input", "r", "voice");
 mkdirSync(hf, { recursive: true });
+mkdirSync(join(root, "hyperframes", "lf"), { recursive: true });
 // a tiny builder: prints the voiced text like build.mjs does ("auto" CTA resolved)
 writeFileSync(join(hf, "build.mjs"), `import { readFileSync } from "node:fs";
 const s = JSON.parse(readFileSync(new URL("./script.json", import.meta.url), "utf8"));
@@ -37,6 +38,16 @@ try {
   assert.deepEqual(voiceNeeded("r", root), { needed: true, reason: "the voice changed in script.json" });
   script(lines);
   assert.deepEqual(voiceNeeded("r", root), { needed: true, reason: "the voice engine changed to elevenlabs" });
+  // a long-form has no script.json: its voice settings are in longform.json, its builder prints the new lines
+  const lf = join(root, "hyperframes", "lf"), lfVoice = join(root, "input", "lf", "voice");
+  mkdirSync(lfVoice, { recursive: true });
+  writeFileSync(join(lf, "build.mjs"), `process.stdout.write("Three mix-ups today. My take: watch the bite.\\n");`);
+  writeFileSync(join(lf, "longform.json"), JSON.stringify({ voice: { engine: "free", freeVoice: "am_adam" }, chapters: [] }));
+  writeFileSync(join(lfVoice, "script.mp3"), "");
+  writeFileSync(join(lfVoice, "script.words.json"), JSON.stringify({ engine: "free", voice: "am_adam", model: "kokoro-v1.0", text: "Three mix-ups today. My take: watch the bite." }));
+  assert.equal(voiceNeeded("lf", root).needed, false, "a long-form's voice is kept when its lines and voice are the same");
+  writeFileSync(join(lf, "longform.json"), JSON.stringify({ voice: { engine: "free", freeVoice: "am_liam" }, chapters: [] }));
+  assert.deepEqual(voiceNeeded("lf", root), { needed: true, reason: "the voice changed in longform.json" });
   console.log("voice-needed ✓");
 } finally {
   rmSync(root, { recursive: true, force: true });

@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { voiceNeeded, wantedVoice } from "./voice-needed.mjs";
+import { voiceNeeded, voiceSettings, wantedVoice } from "./voice-needed.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const norm = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
@@ -37,7 +37,7 @@ function generate({ root, project, want, v, textFile, dir }) {
 /** → { action: "kept" | "restored" | "made", engine, voice } */
 export function takeVoice(project, { root = ROOT, force = false, gen = generate, log = console.log } = {}) {
   const hf = join(root, "hyperframes", project), dir = join(root, "input", project, "voice"), takes = join(dir, "takes");
-  const v = JSON.parse(readFileSync(join(hf, "script.json"), "utf8")).voice || {};
+  const v = voiceSettings(hf).voice;
   const want = wantedVoice(v);
   const label = want.engine === "free" ? `free voice (${want.voice})` : "ElevenLabs";
   const need = voiceNeeded(project, root);
