@@ -26,7 +26,8 @@ ROOT="$ROOT" TITLE="$TITLE" node -e '
 const { readFileSync } = require("node:fs"), { join } = require("node:path");
 const reels = process.argv.slice(1), read = (r) => JSON.parse(readFileSync(join(process.env.ROOT, "hyperframes", r, "script.json"), "utf8"));
 const scripts = reels.map(read);
-const first = (s) => { const p = Object.values(s.pairs || {})[0]; const name = (k) => s.cards?.[k]?.label || k; return p ? `${name(p.left)} and ${name(p.right)}` : s.title; };
+// "Lightning and Thunder, then Static and Current Electricity": every comparison the chapter explains
+const both = (s) => { const name = (k) => s.cards?.[k]?.label || k; const p = Object.values(s.pairs || {}).map((p) => `${name(p.left)} and ${name(p.right)}`); return p.length ? p.join(", then ") : s.title; };
 const v = scripts[0].voice || {};
 // every reel has two comparisons, so the intro counts the pairs, not the chapters
 const pairs = scripts.reduce((sum, s) => sum + Object.keys(s.pairs || {}).length, 0) || reels.length;
@@ -38,7 +39,7 @@ console.log(JSON.stringify({
   chapters: reels.map((reel) => ({ reel })),
   lines: {
     intro: `${n} pairs of things people mix up, and how to tell them apart.`,
-    bridges: scripts.map((s, i) => `Chapter ${i + 1}: ${first(s)}.`),
+    bridges: scripts.map((s, i) => `Chapter ${i + 1}: ${both(s)}.`),
     creator: "",
     outro: "That is it for today. Follow for a new one every day.",
   },
