@@ -4,8 +4,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One take with word timings covers every new line, in the long-form's engine and voice
-- [ ] Each card's length follows its line; captions land on the spoken words
-- [ ] A rebuild with the same words makes no new take
+- [x] One take with word timings covers every new line, in the long-form's engine and voice
+- [x] Each card's length follows its line; captions land on the spoken words
+- [x] A rebuild with the same words makes no new take

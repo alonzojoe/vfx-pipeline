@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Only finished reels can be picked; the reason shows for the others
+- [x] Only finished reels can be picked; the reason shows for the others
 - [ ] Making it opens the new long-form in the editor
-- [ ] Typecheck, tests and build pass
+- [x] Typecheck, tests and build pass
+
+> Making one through the main process opened it (checked); the dialog itself wasn't seen on screen.

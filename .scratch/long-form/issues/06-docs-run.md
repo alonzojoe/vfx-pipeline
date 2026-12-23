@@ -6,5 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] The glossary, the guide and the pointers say the same thing
+- [x] The glossary, the guide and the pointers say the same thing
 - [ ] A long-form from 4 real reels renders at 1920×1080 and passes review
+
+> `five-science-mix-ups-explained` (5 reels) renders at 1920×1080, 4:06, −14.2 LUFS, −1.9 dBTP; it passes review once Joe writes his take.

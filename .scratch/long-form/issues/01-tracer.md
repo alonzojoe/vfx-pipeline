@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The command makes the long-form's folder with its settings file and the same links a reel has
-- [ ] Each chapter stops before its reel's call to follow or like (tested against a reel's real voice clips)
-- [ ] The page is one 1920×1080 composition with unique ids; HyperFrames lint has no errors
-- [ ] It renders to the long-form's output folder as its one video, at about -14 LUFS
-- [ ] `chapters.txt` starts at 0:00 and lists every chapter
+- [x] The command makes the long-form's folder with its settings file and the same links a reel has
+- [x] Each chapter stops before its reel's call to follow or like (tested against a reel's real voice clips)
+- [x] The page is one 1920×1080 composition with unique ids; HyperFrames lint has no errors
+- [x] It renders to the long-form's output folder as its one video, at about -14 LUFS
+- [x] `chapters.txt` starts at 0:00 and lists every chapter

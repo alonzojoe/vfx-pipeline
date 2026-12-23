@@ -7,5 +7,7 @@
 **Status:** ready-for-agent
 
 - [ ] A good long-form passes every row
-- [ ] A chapter list that breaks a YouTube rule fails, naming the rule (tested)
-- [ ] A long-form without Joe's line, or with a draft one, fails
+- [x] A chapter list that breaks a YouTube rule fails, naming the rule (tested)
+- [x] A long-form without Joe's line, or with a draft one, fails
+
+> Every row passes on the real long-form except the creator's take, left empty for Joe to write.

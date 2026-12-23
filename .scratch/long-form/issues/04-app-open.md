@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] The composition's size is read from the page (tested)
-- [ ] A long-form previews at 16:9 and a reel still at 9:16
+- [x] The composition's size is read from the page (tested)
+- [x] A long-form previews at 16:9 and a reel still at 9:16
 - [ ] Export renders a long-form; typecheck, tests and build pass
+
+> Export runs `render.sh`, checked from the command line; the app's Export button wasn't clicked on a long-form.
