@@ -41,7 +41,8 @@ export function timeline({ chapters, intro, bridges, outro }) {
 }
 
 const words = (t) => String(t || "").split(/\s+/).filter(Boolean);
-const LEAD = 0.4, TAIL = 0.6, BEFORE = 0.05, AFTER = 0.1;   // card padding around its line; clip padding around the words
+// card padding around its line, and clip padding around the words: a line ends, the next card's line starts ≈0.65 s later
+const LEAD = 0.2, TAIL = 0.3, BEFORE = 0.05, AFTER = 0.1;
 
 /** What the long-form's voice says, in order: the intro, a bridge per chapter, the creator's take, the last line. */
 export const spokenText = (lines) => [lines.intro, ...(lines.bridges || []), lines.creator, lines.outro].filter(Boolean).join(" ");
