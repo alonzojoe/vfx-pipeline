@@ -78,7 +78,7 @@ Log it in `TOPICS.md` like a reel, one row, so the channel's history shows it:
 | Length | 3–8 minutes (warns outside) |
 | Frame 0 | ≥ 8 % of the whole frame is content (the cover) |
 | Loudness, peaks, dead air | Same as a reel (−14 LUFS, ≤ −1 dBTP, no silence > 0.8 s) |
-| Joins | Every card ↔ chapter cut is listed, to listen to |
+| Joins | No dead air at a card ↔ chapter cut; every join is listed, to listen to |
 | Chapters | YouTube shows chapters only when the list starts at 0:00, has 3 or more, each 10 s or longer |
 | Length in chapters | 4–6 chapters (warns outside) |
 | Finished | Every chapter's reel still has its finished render |
@@ -90,6 +90,12 @@ Log it in `TOPICS.md` like a reel, one row, so the channel's history shows it:
   the intro and the first title card. 0.2 s and 0.3 s leave none.
 - **A reel's frame 0 is not its busiest:** the first frames on the cover were nearly empty paper (3 % content). The
   build now picks the busiest of four moments in each chapter for its cover.
+- **Mid-reel calls:** four of five reels say "Tap like…" or "Quick follow…" halfway. Chapters cut those lines out
+  too (two clips of the reel back to back), so a long-form asks once, at its end.
+- **Peaks:** the long-form came out at +0.5 to +2.4 dBTP. Two causes: loudnorm's second pass turns dynamic when its
+  gain would break the −1.5 dBTP ceiling, and ffmpeg's own AAC encoder put peaks back on the 4-min file. `render.sh`
+  now uses plain gain, a limiter at −2.5 dB and Apple's AAC encoder (−1.9 dBTP), and checks the result.
+- **The every-second frame sheet** for a 4-min video was too long a list for ffmpeg: it picks frames with one rule now.
 - **Videos with sound in HyperFrames** need `data-has-audio="true"` (or `muted`), or lint refuses them.
 
 ## Not yet
